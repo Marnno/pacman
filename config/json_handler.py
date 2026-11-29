@@ -58,3 +58,65 @@ def strip_comments(text: str) -> str:
             out.append(char)
             i += 1
     return "".join(out)
+
+
+def _reject_constant(name: str) -> float:
+    """Refuse NaN / Infinity, which Python's json accepts by default.
+
+    Args:
+        name: The constant found in the file.
+
+    Raises:
+        ValueError: Always.
+    """
+    raise ValueError(f"'{name}' is not a valid JSON value")
+
+
+def read_config_file(path: str) -> dict[str, object]:
+    """Load a configuration file into a dict.
+
+    Args:
+        path: Path given on the command line.
+
+    Returns:
+        The root JSON object, commments removed.
+
+    Raises:
+        ConfigError: For any problem that makes file unusable.
+    """
+    file_path = Path(path)
+    if file_path.suffix.lower() != ".json":
+        raise ConfigError(f"'{path}': config file must be a .json file")
+    try:
+        with file_path.open('r', encoding='utf-8') as file:
+            raw_text = file.read()
+    except FileNotFoundError:
+        raise ConfigError(f"'{path}': file not found") from None
+    except IsADirectoryError:
+        raise ConfigError(f"'{path}': is a directory") from None
+    except PermissionError:
+        raise ConfigError(f"'{path}': permission denied") from None
+    except UnicodeDecodeError:
+        raise ConfigError(f"'{path}': file is not valid UTF-8") from None
+    except OSError as exc:
+        raise ConfigError(f"'{path}': cannot read ({exc.strerror})") from None
+
+    text = strip_comments(raw_text)
+    if not text.strip():
+        raise ConfigError(f"'{path}': file is empty (only comments?)")
+    try:
+        data: object = json.loads(text, parse_constant=_reject_constant)
+    except json.JSONDecodeError as e:
+        raise ConfigError(
+            f"'{path}' line {e.lineno}, column {e.colno}: "
+            f"invalid JSON ({e.msg})"
+        ) from None
+    except (ValueError, RecursionError) as e:
+        raise ConfigError(f"'{path}': invalid JSON ({e})") from None
+
+    if not isinstance(data, dict):
+        raise ConfigError(
+            f"'{path}': root must be a JSON object {{...}}, "
+            f"got {type(data).__name__}"
+        )
+    return data
