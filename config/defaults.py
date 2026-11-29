@@ -24,7 +24,7 @@ class IntRule():
     maximum: int
 
 
-INT_RULE: Final[dict[str, IntRule]] = {
+INT_RULES: Final[dict[str, IntRule]] = {
     "lives": IntRule(default=3, minimum=1, maximum=10),
     "pacgum": IntRule(default=42, minimum=1, maximum=10_000),
     "points_per_pacgum": IntRule(default=10, minimum=0, maximum=10_000),
@@ -52,5 +52,5 @@ MAX_LEVELS: Final[int] = 100
 
 
 KNOWN_KEYS: Final[frozenset[str]] = frozenset(
-    {*INT_RULE, "highscore_filename", "cheat_mode", "levels"}
+    {*INT_RULES, "highscore_filename", "cheat_mode", "levels"}
 )
