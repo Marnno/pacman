@@ -8,8 +8,8 @@ from maze import Maze
 from renderer import Renderer
 from enum import Enum, auto
 from menu import Menu
-from player import Player
-from player2 import Player2
+from entities.player import Player
+from entities.player2 import Player2
 from maze import EAST, NORTH, SOUTH, WEST
 
 FPS = 60

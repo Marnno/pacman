@@ -9,8 +9,8 @@ import colorsys
 import time
 
 from maze import Maze, NORTH, EAST, SOUTH, WEST
-from player import Player
-from player2 import Player2
+from entities.player import Player
+from entities.player2 import Player2
 Color = tuple[int, int, int]
 
 BACKGROUND: Color = (0, 0, 0)
