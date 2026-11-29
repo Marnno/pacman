@@ -1,22 +1,23 @@
 """Drawing of the game with pygame.
 
 Only pygame functions that have an MLX equivalent are used:
-Surface (mlx_new_image), set_at (pixel write), fill (mlx_clear_window)
-and blit (mlx_put_image_to_window).
+Surface (mlx_new_image), get_at (pixel read), set_at (pixel write),
+fill (mlx_clear_window) and blit (mlx_put_image_to_window).
 """
-
-import colorsys
 import pygame
+import colorsys
+import time
 
 from maze import Maze, NORTH, EAST, SOUTH, WEST
-
+from player import Player
+from player2 import Player2
 Color = tuple[int, int, int]
 
-BACKGROUND: Color = (0, 20, 0)
+BACKGROUND: Color = (0, 0, 0)
 WALL: Color = (0, 0, 255)
 BLOCKED: Color = (255, 255, 0)
 WALL_INNER: Color = (0, 0, 0)
-WALL_RATIO = 5
+WALL_RATIO = 8
 
 
 class Renderer:
@@ -32,6 +33,57 @@ class Renderer:
         self.screen: pygame.Surface = screen
         self.cell: int = cell
         self.wall: int = max(1, cell // WALL_RATIO)
+        self.sprite_size: int = max(1, cell - 2 * self.wall)
+        right: list[pygame.Surface] = [
+            self.resize(pygame.image.load(f"./assets/player/player{i}.png"),
+                        self.sprite_size)
+            for i in range(1, 5)]
+        self.pac_man: dict[int, list[pygame.Surface]] = {
+            direction: [self.orient(image, direction) for image in right]
+            for direction in (NORTH, EAST, SOUTH, WEST)}
+
+    @staticmethod
+    def resize(image: pygame.Surface, size: int) -> pygame.Surface:
+        """Return a square copy of an image, resized pixel by pixel.
+
+        Args:
+            image: Image to resize.
+            size: Width and height of the copy in pixels.
+        """
+        width, height = image.get_size()
+        resized = pygame.Surface((size, size), pygame.SRCALPHA)
+        for py in range(size):
+            for px in range(size):
+                src = ((2 * px + 1) * width // (2 * size),
+                       (2 * py + 1) * height // (2 * size))
+                resized.set_at((px, py), image.get_at(src))
+        return resized
+
+    @staticmethod
+    def orient(image: pygame.Surface, direction: int) -> pygame.Surface:
+        """Return a copy of a square image that looks right, turned.
+
+        West is a mirror, not a 180 degrees rotation, to keep the eye on top.
+
+        Args:
+            image: Square image looking to the east.
+            direction: One of NORTH, EAST, SOUTH, WEST.
+        """
+        size = image.get_width()
+        last = size - 1
+        turned = pygame.Surface((size, size), pygame.SRCALPHA)
+        for py in range(size):
+            for px in range(size):
+                if direction == NORTH:
+                    src = (last - py, px)
+                elif direction == SOUTH:
+                    src = (py, last - px)
+                elif direction == WEST:
+                    src = (last - px, py)
+                else:
+                    src = (px, py)
+                turned.set_at((px, py), image.get_at(src))
+        return turned
 
     @staticmethod
     def draw_rect(surface: pygame.Surface, x: int, y: int,
@@ -191,13 +243,23 @@ class Renderer:
                     self.draw_rect(surface, gx * c - k, gy * c - k,
                                    2 * k, 2 * k, WALL_INNER)
 
-    def draw(self, maze_surface: pygame.Surface) -> None:
+    def draw(self, maze_surface: pygame.Surface,
+             *players: Player | Player2) -> None:
         """Draw one frame.
 
         Args:
             maze_surface: Surface returned by build_maze_surface.
+            players: The players to draw, the last one on top.
         """
         self.screen.fill(BACKGROUND)
         x = (self.screen.get_width() - maze_surface.get_width()) // 2
         y = (self.screen.get_height() - maze_surface.get_height()) // 2
         self.screen.blit(maze_surface, (x, y))
+        offset = (self.cell - self.sprite_size) // 2
+        for player in players:
+            cell_x, cell_y = player.player_pos()
+            direction, index = player.frame()
+            image = self.pac_man[direction][index]
+            self.screen.blit(image, (x + cell_x * self.cell + offset,
+                                     y + cell_y * self.cell + offset))
+        
