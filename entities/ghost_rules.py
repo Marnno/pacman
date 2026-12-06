@@ -51,7 +51,7 @@ class LevelRules:
         pacman_speed: Pacman's speed in the original (reference).
         ghost_speed: Normal ghost speed.
         frightened_speed: Ghost speed while blue.
-        elfroy: Two (dots_left_ratio, speed) steps for Blinky.
+        elroy: Two (dots_left_ratio, speed) steps for Blinky.
     """
 
     phases: tuple[Phase, ...]
