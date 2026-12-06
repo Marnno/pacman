@@ -36,7 +36,7 @@ class ChaseContext:
     Attributes:
         pacman: Pacman's cell
         pacman_direction: Direction Pacman is moving in
-        bliky: Blinky's cell (needed by Inky)
+        blinky: Blinky's cell (needed by Inky)
     """
 
     pacman: Cell
