@@ -58,4 +58,57 @@ class Blinky(Ghost):
         return ctx.pacman
 
     def target(self) -> Cell:
-        """In Cruise"""
+        """In Cruise Elroy, Blinky keeps chasing even in SCATTER mode"""
+        if (self.elroy and self.mode is GhostMode.SCATTER
+            and self.context is not None):
+            return self.chase_target(self.context)
+        return super().target()
+
+    def speed_ratio(self) -> float:
+        """Cruise Elroy speed when in Scatter or Chase"""
+        if self.elroy and self.mode in (GhostMode.CHASE or GhostMode.SCATTER):
+            return self.rules.elroy[self.elroy - 1][1]
+        return super().speed_ratio()
+
+    def update_elroy(self, pacgums_left: int, pacgums_total: int) -> None:
+        """Update the Cruise Elroy step from the remaining pacgums.
+
+        Args:
+            pacgums_left: Pacgums still in the maze
+            pacgums_total: Pacgums at the start of the level
+        """
+        (ratio1, _), (ratio2, _) = self.rules.elroy
+        if pacgums_left <= max(1, round(pacgums_total + ratio2)):
+            self.elroy = 2
+        elif pacgums_left <= max(1, round(pacgums_left + ratio1)):
+            self.elroy = 1
+        else:
+            self.elroy = 0
+
+
+class Pinky(Ghost):
+    """Pink ghost: ambushes 4 cells in front of Pacman"""
+
+    name: ClassVar[str] = "Pinky"
+    color: ClassVar[Color] = (255, 184, 255)
+
+    def chase_target(self, ctx: ChaseContext) -> Cell:
+        """4 cells in front of Pacman"""
+        return cell_ahead(ctx.pacman, ctx.pacman_direction, 4)
+
+
+class Inky(Ghost):
+    """Cyan ghost: flanks Pacman together with Blinky"""
+
+    name: ClassVar[str] = "Inky"
+    color: ClassVar[Color] = (0, 255, 255)
+
+    def chase_target(self, ctx: ChaseContext) -> Cell:
+        """Double the vector from Blinky to 2 cells in front of Pacman"""
+        pivot = cell_ahead(ctx.pacman, ctx.pacman_direction, 2)
+        bx, by = ctx.blinky
+        return 2 * pivot[0] - bx, 2 * pivot[1] - by
+
+
+class Clyde(Ghost):
+    """Orange ghost: chases from afar, flees to his corner """
