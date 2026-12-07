@@ -60,13 +60,13 @@ class Blinky(Ghost):
     def target(self) -> Cell:
         """In Cruise Elroy, Blinky keeps chasing even in SCATTER mode"""
         if (self.elroy and self.mode is GhostMode.SCATTER
-            and self.context is not None):
+                and self.context is not None):
             return self.chase_target(self.context)
         return super().target()
 
     def speed_ratio(self) -> float:
         """Cruise Elroy speed when in Scatter or Chase"""
-        if self.elroy and self.mode in (GhostMode.CHASE or GhostMode.SCATTER):
+        if self.elroy and self.mode in (GhostMode.CHASE, GhostMode.SCATTER):
             return self.rules.elroy[self.elroy - 1][1]
         return super().speed_ratio()
 
@@ -112,3 +112,12 @@ class Inky(Ghost):
 
 class Clyde(Ghost):
     """Orange ghost: chases from afar, flees to his corner """
+
+    name: ClassVar[str] = "Clyde"
+    color: ClassVar[Color] = (255, 184, 82)
+
+    def chase_target(self, ctx: ChaseContext) -> Cell:
+        """Pacman if farther than 8 cells, otherwise his own corner"""
+        if line_distance(self.tile, ctx.pacman) > CLYDE_SHY_DISTANCE ** 2:
+            return ctx.pacman
+        return self.scatter_target()
