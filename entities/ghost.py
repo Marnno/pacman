@@ -163,6 +163,16 @@ class Ghost(Mover):
         self.mode = self.mode
         self.respawn_timer = 0.0
 
+    def respawn(self, mode: GhostMode) -> None:
+        """Reappear in the home corner.
+
+        Args:
+            mode: Current global mode (SCATTER or CHASE)
+        """
+        self.place(self.home)
+        self.mode = mode
+        self.respawn_timer = 0.0
+
     def update(self, dt: float, mode: GhostMode) -> None:
         """Advance one frame.
 
