@@ -94,7 +94,7 @@ class GhostTeam:
 
     @property
     def is_flashing(self) -> bool:
-        """Wether blue ghosts (frightened) should blink 
+        """Wether blue ghosts (frightened) should blink
             effect about to end)
         """
         return 0.0 < self.frightened_left <= FLASH_TIME
