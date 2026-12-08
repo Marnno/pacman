@@ -88,7 +88,7 @@ class GhostTeam:
         self._combo = 0
 
     @property
-    def is_fightened(self) -> bool:
+    def is_frightened(self) -> bool:
         """Wether a super-pacgum effect is running"""
         return self.frightened_left > 0.0
 
@@ -122,3 +122,56 @@ class GhostTeam:
         self._combo = 0
         for ghost in self.ghosts:
             ghost.respawn(self.schedule.mode)
+
+    def update(self, dt: float, pacman: Cell,
+               pacman_direction: int | None) -> None:
+        """Advance timers and move every ghost.
+
+        Args:
+            dt: Elapsed time in seconds
+            pacman: Pacman's cell
+            pacman_direction: Direction Pacman is moving in
+        """
+        if self.frozen or dt <= 0.0:
+            return
+        dt = min(dt, MAX_DT)
+        if self.is_frightened:
+            self.frightened_left = max(0.0, self.frightened_left - dt)
+            if not self.is_frightened:
+                for ghost in self.ghosts:
+                    ghost.calm_down(self.schedule.mode)
+        elif self.schedule.update(dt):
+            for ghost in self.ghosts:
+                ghost.set_mode(self.schedule.mode)
+        context = ChaseContext(pacman, pacman_direction, self.blinky.cell)
+        for ghost in self.ghosts:
+            ghost.context = context
+            ghost.update(dt, self.schedule.mode)
+
+    def collisions(self, pacman: Position) -> list[GhostEvent]:
+        """Check contacts with Pacman and apply their effect on ghosts.
+
+        Args:
+            pacman: Pacman's exact position ("Player.position")
+
+        Returns:
+            Events for the game (lose a life, add points)
+        """
+        events: list[GhostEvent] = []
+        for ghost in self.ghosts:
+            if ghost.mode is GhostMode.EATEN:
+                continue
+            gx, gy = ghost.position
+            if ((gx - pacman[0]) ** 2 + (gy - pacman[1]) ** 2
+                    >= HITBOX ** 2):
+                continue
+            if ghost.mode is GhostMode.FRIGHTENED:
+                factor = 2 ** self._combo if GHOST_COMBO else 1
+                self._combo += 1
+                ghost.eat(self._respawn_delay)
+                events.append(GhostEvent(EventKind.GHOST_EATEN, ghost.name,
+                                         self._points_per_ghost * factor))
+            else:
+                events.append(GhostEvent(EventKind.PACMAN_CAUGHT,
+                                         ghost.name))
+        return events
