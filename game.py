@@ -102,7 +102,8 @@ class Game:
                     self.state = GameState.PLAYING
                 elif event == "Exit":
                     self.running = False
-            elif (self.state == GameState.PLAYING and event.type == pygame.KEYDOWN):
+            elif (self.state == GameState.PLAYING
+                  and event.type == pygame.KEYDOWN):
                 # Player 1: WASD
                 if event.key == pygame.K_w:
                     self.player.player_input(NORTH)
@@ -121,6 +122,20 @@ class Game:
                     self.player2.player_input(SOUTH)
                 if event.key == pygame.K_LEFT:
                     self.player2.player_input(WEST)
+
+    def handle_cheat_key(self, key: int) -> None:
+        """Cheat keys (only when cheat_mode is true in the config).
+
+        F: frighten the ghosts
+        G: freeze / unfreeze the ghosts
+
+        Args:
+            key: pygame key code
+        """
+        if key == pygame.K_f:
+            self.ghosts.frigthen()
+        elif key == pygame.K_g:
+            self.ghosts.frozen = not self.ghosts.frozen
 
     def update(self, dt: float) -> None:
         """Update the game logic (player, ghosts, timer...).
