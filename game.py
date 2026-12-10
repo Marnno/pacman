@@ -9,8 +9,9 @@ from renderer import Renderer
 from enum import Enum, auto
 from menu import Menu
 from entities.player import Player
-from entities.player2 import Player2
 from maze import EAST, NORTH, SOUTH, WEST
+from entities.ghost_team import GhostTeam
+from config import load_config
 
 FPS = 60
 SCREEN_RATIO = 0.95
@@ -31,7 +32,7 @@ class GameState(Enum):
 class Game:
     """Own the window and run the game loop."""
 
-    def __init__(self, width: int = 21, height: int = 21,
+    def __init__(self, width: int = 15, height: int = 15,
                  seed: int = 4) -> None:
         """Generate the first level and open the window.
 
@@ -59,7 +60,8 @@ class Game:
         self.state = GameState.MAIN_MENU
         self.menu = Menu(self.screen)
         self.player = Player(self.maze)
-        self.player2 = Player2(self.maze)
+        self.config = load_config("config/config.json")
+        self.ghosts = GhostTeam(self.maze, self.config, 0)
 
     @staticmethod
     def fit_cell(width: int, height: int) -> int:
@@ -113,15 +115,6 @@ class Game:
                     self.player.player_input(SOUTH)
                 if event.key == pygame.K_a:
                     self.player.player_input(WEST)
-                # Player 2: arrows
-                if event.key == pygame.K_UP:
-                    self.player2.player_input(NORTH)
-                if event.key == pygame.K_RIGHT:
-                    self.player2.player_input(EAST)
-                if event.key == pygame.K_DOWN:
-                    self.player2.player_input(SOUTH)
-                if event.key == pygame.K_LEFT:
-                    self.player2.player_input(WEST)
 
     def handle_cheat_key(self, key: int) -> None:
         """Cheat keys (only when cheat_mode is true in the config).
@@ -133,7 +126,7 @@ class Game:
             key: pygame key code
         """
         if key == pygame.K_f:
-            self.ghosts.frigthen()
+            self.ghosts.frighten()
         elif key == pygame.K_g:
             self.ghosts.frozen = not self.ghosts.frozen
 
@@ -145,12 +138,13 @@ class Game:
         """
         if self.state == GameState.PLAYING:
             self.player.update(dt)
-            self.player2.update(dt)
+            self.ghosts.update(dt, self.player.cell,
+                               self.player.current())
 
     def draw(self) -> None:
         """Draw the current frame and show it."""
         if self.state == GameState.PLAYING:
-            self.renderer.draw(self.maze_surface, self.player, self.player2)
+            self.renderer.draw(self.maze_surface, self.ghosts, self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
         pygame.display.flip()
@@ -167,6 +161,7 @@ class Game:
                 self.handle_events()
                 self.update(dt)
                 self.draw()
+
                 elapsed = time.monotonic() - now
                 time.sleep(max(0.0, 1 / FPS - elapsed))
         finally:

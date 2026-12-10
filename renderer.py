@@ -4,13 +4,13 @@ Only pygame functions that have an MLX equivalent are used:
 Surface (mlx_new_image), get_at (pixel read), set_at (pixel write),
 fill (mlx_clear_window) and blit (mlx_put_image_to_window).
 """
+# from entities.ghosts import Blinky, Pinky, Inky, Clyde
 import pygame
 import colorsys
-import time
 
 from maze import Maze, NORTH, EAST, SOUTH, WEST
 from entities.player import Player
-from entities.player2 import Player2
+from entities.ghost_team import GhostTeam
 Color = tuple[int, int, int]
 
 BACKGROUND: Color = (0, 0, 0)
@@ -18,6 +18,10 @@ WALL: Color = (0, 0, 255)
 BLOCKED: Color = (255, 255, 0)
 WALL_INNER: Color = (0, 0, 0)
 WALL_RATIO = 8
+GHOST_NAMES = ("blinky", "pinky", "inky", "clyde")
+GHOST_DIRECTIONS: dict[str, int] = {
+    NORTH: "up", EAST: "right", SOUTH: "down", WEST: "left"}
+GHOST_FRAMES = 2
 
 
 class Renderer:
@@ -34,13 +38,22 @@ class Renderer:
         self.cell: int = cell
         self.wall: int = max(1, cell // WALL_RATIO)
         self.sprite_size: int = max(1, cell - 2 * self.wall)
-        right: list[pygame.Surface] = [
+        pacman: list[pygame.Surface] = [
             self.resize(pygame.image.load(f"./assets/player/player{i}.png"),
                         self.sprite_size)
             for i in range(1, 5)]
         self.pac_man: dict[int, list[pygame.Surface]] = {
-            direction: [self.orient(image, direction) for image in right]
+            direction: [self.orient(image, direction) for image in pacman]
             for direction in (NORTH, EAST, SOUTH, WEST)}
+        self.ghost: dict[str, dict[int, list[pygame.Surface]]] = {}
+        for name in GHOST_NAMES:
+            self.ghost[name] = {}
+            for direction, word in GHOST_DIRECTIONS.items():
+                self.ghost[name][direction] = [
+                    self.resize(pygame.image.load(
+                        f"./assets/ghost/{name}_{word}_{frame}.png"),
+                        self.sprite_size)
+                    for frame in range(GHOST_FRAMES)]
 
     @staticmethod
     def resize(image: pygame.Surface, size: int) -> pygame.Surface:
@@ -243,8 +256,8 @@ class Renderer:
                     self.draw_rect(surface, gx * c - k, gy * c - k,
                                    2 * k, 2 * k, WALL_INNER)
 
-    def draw(self, maze_surface: pygame.Surface,
-             *players: Player | Player2) -> None:
+    def draw(self, maze_surface: pygame.Surface, ghosts: GhostTeam,
+             *players: Player) -> None:
         """Draw one frame.
 
         Args:
@@ -262,4 +275,9 @@ class Renderer:
             image = self.pac_man[direction][index]
             self.screen.blit(image, (x + cell_x * self.cell + offset,
                                      y + cell_y * self.cell + offset))
-        
+        for ghost in ghosts.ghosts:
+            ghost_x, ghost_y = ghost.ghost_pos()
+            direction, index = ghost.frame()
+            image = self.ghost[ghost.name.lower()][direction][index]
+            self.screen.blit(image, (x + ghost_x * self.cell + offset,
+                                     y + ghost_y * self.cell + offset))

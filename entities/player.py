@@ -46,7 +46,6 @@ class Player(Mover):
         """Speed in cells per second"""
         return self._speed
 
-    @property
     def current(self) -> int | None:
         """Direction Pacman is moving in (None when stopped)"""
         return self.direction
