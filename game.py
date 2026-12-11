@@ -12,7 +12,8 @@ from entities.player import Player
 from maze import EAST, NORTH, SOUTH, WEST
 from entities.ghost_team import GhostTeam
 from config import load_config
-
+from entities.ghost_team import EventKind
+from entities.ghost_rules import GhostMode
 FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
@@ -149,12 +150,19 @@ class Game:
             self.menu.draw()
         pygame.display.flip()
 
+    def death(self) -> None:
+        for event in self.ghosts.collisions(self.player.player_pos()):
+            if event.kind == EventKind.PACMAN_CAUGHT:
+                self.ghosts.reset()
+                self.player.respawn()
+
     def run(self) -> None:
         """Run the game loop until the window is closed."""
         self.running = True
         last = time.monotonic()
         try:
             while self.running:
+                self.death()
                 now = time.monotonic()
                 dt = now - last
                 last = now

@@ -46,6 +46,10 @@ class Player(Mover):
         """Speed in cells per second"""
         return self._speed
 
+    def respawn(self):
+        self.place(spawn_cell(self.maze))
+        self.wanted = None
+
     def current(self) -> int | None:
         """Direction Pacman is moving in (None when stopped)"""
         return self.direction

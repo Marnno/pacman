@@ -10,7 +10,8 @@ from enum import Enum, auto
 from typing import Final
 
 
-MAX_SPEED: Final[float] = 1.5 / 0.3 / 0.80
+SPEED_FACTOR: Final[float] = 2 / 3
+MAX_SPEED: Final[float] = 1.5 / 0.3 / 0.80 * SPEED_FACTOR
 EYES_SPEED: Final[float] = 2.0
 ORIGINAL_DOTS: Final[float] = 244
 
