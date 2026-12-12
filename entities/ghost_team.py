@@ -151,7 +151,7 @@ class GhostTeam:
     def collisions(self, pacman: Position) -> list[GhostEvent]:
         """Check contacts with Pacman and apply their effect on ghosts.
 
-        Args:
+        Args:Tell
             pacman: Pacman's exact position ("Player.position")
 
         Returns:
