@@ -38,7 +38,7 @@ class Pacgum:
 @dataclass
 class SuperPacgum(Pacgum):
     """A power pellet: worth more and makes ghosts edible for a while.
- 
+
     Attributes:
         points: Score awarded when eaten (config: points_per_super_pacgum).
         edible_duration: Seconds during which ghosts are edible.
