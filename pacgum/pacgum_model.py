@@ -19,9 +19,9 @@ class Pacgum:
         eaten: A boolean used to state if a pacgum has been eaten or not
         pos: Position of the pacgum in the maze
     """
+    pos: tuple[int, int]
     points: ClassVar[int] = CONFIG.points_per_pacgum
     eaten: bool = False
-    pos: tuple[int, int]
 
     def eat(self) -> int:
         """Mark the pacgum as eaten.
@@ -43,6 +43,6 @@ class SuperPacgum(Pacgum):
         points: Score awarded when eaten (config: points_per_super_pacgum).
         edible_duration: Seconds during which ghosts are edible.
     """
+    pos: tuple[int, int]
     points: ClassVar[int] = CONFIG.points_per_super_pacgum
     eaten: bool = False
-    pos: tuple[int, int]
