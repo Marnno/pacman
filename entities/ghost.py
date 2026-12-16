@@ -22,6 +22,8 @@ from maze import EAST, NORTH, SOUTH, WEST, Maze
 Color = tuple[int, int, int]
 
 PRIORITY: Final[tuple[int, ...]] = (NORTH, WEST, SOUTH, EAST)
+TONGUE_FRAMES: Final[int] = 2
+FRAME_TIME: Final[float] = 0.15
 
 
 def line_distance(a: Cell, b: Cell) -> int:
@@ -67,10 +69,17 @@ class Ghost(Mover):
         self.mode = GhostMode.SCATTER
         self.context: ChaseContext | None = None
         self.respawn_timer = 0.0
+        self.facing = NORTH
+        self.anim_timer = 0.0
 
     def ghost_pos(self) -> Position:
         """Exact position in cells, for drawing"""
         return self.position
+
+    def frame(self) -> tuple[int, int]:
+        """Direction to face and tongue image index, for drawing"""
+        i = int(self.anim_timer / FRAME_TIME) % TONGUE_FRAMES
+        return self.facing, i
 
     @abstractmethod
     def chase_target(self, ctx: ChaseContext) -> Cell:
@@ -180,6 +189,9 @@ class Ghost(Mover):
             dt: Elapsed time in seconds
             mode: Current global mode, used when respawning
         """
+        self.anim_timer += dt
+        if self.direction is not None:
+            self.facing = self.direction
         if self.mode is GhostMode.EATEN:
             self.respawn_timer -= dt
             if self.respawn_timer <= 0.0:

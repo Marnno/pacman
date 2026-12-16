@@ -1,5 +1,6 @@
 """Moving entities: player and ghosts"""
 
-from .mover import Position
+from entities.ghost_team import GhostTeam
 
-__all__ = ["Position"]
+
+__all__ = ["GhostTeam"]

@@ -77,7 +77,7 @@ class GhostTeam:
         right, bottom = maze.width - 1, maze.height - 1
 
         self.blinky = Blinky(maze, (right, 0), self.rules, self._rng)
-        self.pinky = Pinky(maze, (0, 0), self.rules, self.rng)
+        self.pinky = Pinky(maze, (0, 0), self.rules, self._rng)
         self.inky = Inky(maze, (right, bottom), self.rules, self._rng)
         self.clyde = Clyde(maze, (0, bottom), self.rules, self._rng)
         self.ghosts: tuple[Ghost, ...] = (
@@ -151,7 +151,7 @@ class GhostTeam:
     def collisions(self, pacman: Position) -> list[GhostEvent]:
         """Check contacts with Pacman and apply their effect on ghosts.
 
-        Args:
+        Args:Tell
             pacman: Pacman's exact position ("Player.position")
 
         Returns:
