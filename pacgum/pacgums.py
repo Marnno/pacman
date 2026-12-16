@@ -1,5 +1,7 @@
 """Pacgums (small dots) and super-pacgums (power pellets)."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 
 from ..config import GameConfig
