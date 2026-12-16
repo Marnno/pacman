@@ -13,7 +13,7 @@ from maze import EAST, NORTH, SOUTH, WEST
 from entities.ghost_team import GhostTeam
 from config import load_config
 from entities.ghost_team import EventKind
-from entities.ghost_rules import GhostMode
+from entities.mover import Cell
 FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
@@ -63,6 +63,7 @@ class Game:
         self.player = Player(self.maze)
         self.config = load_config("config/config.json")
         self.ghosts = GhostTeam(self.maze, self.config, 0)
+        self.pacgum = set(Cell)
 
     @staticmethod
     def fit_cell(width: int, height: int) -> int:
@@ -92,7 +93,11 @@ class Game:
             if event.type == pygame.QUIT:
                 self.running = False
             elif (event.type == pygame.KEYDOWN
-                    and event.key == pygame.K_ESCAPE):
+                    and event.key == pygame.K_ESCAPE
+                    and self.state not in (GameState.INSTRUCTIONS,
+                                           GameState.HIGH_SCORES,
+                                           GameState.PLAYING,
+                                           GameState.PAUSE)):
                 self.running = False
             elif (event.type == pygame.KEYDOWN
                     and event.key == pygame.K_SPACE
@@ -100,14 +105,19 @@ class Game:
                 self.state = GameState.PLAYING
                 print(self.state)
             elif (self.state == GameState.MAIN_MENU):
-                event = self.menu.event(event)
+                event = self.menu.event(event, self.menu.images,
+                                        self.menu.positions,
+                                        self.menu.buttons)
                 if event == "Start Game":
                     self.state = GameState.PLAYING
+                elif event == "Instructions":
+                    self.state = GameState.INSTRUCTIONS
+                elif event == "Highscores":
+                    self.state = GameState.HIGH_SCORES
                 elif event == "Exit":
                     self.running = False
             elif (self.state == GameState.PLAYING
                   and event.type == pygame.KEYDOWN):
-                # Player 1: WASD
                 if event.key == pygame.K_w:
                     self.player.player_input(NORTH)
                 if event.key == pygame.K_d:
@@ -116,6 +126,27 @@ class Game:
                     self.player.player_input(SOUTH)
                 if event.key == pygame.K_a:
                     self.player.player_input(WEST)
+                if event.key == pygame.K_ESCAPE:
+                    self.state = GameState.PAUSE
+            elif (self.state in (GameState.INSTRUCTIONS,
+                                 GameState.HIGH_SCORES)
+                  and event.type == pygame.KEYDOWN):
+                if event.key == pygame.K_ESCAPE:
+                    self.state = GameState.MAIN_MENU
+            elif self.state == GameState.PAUSE:
+                pause_event = self.menu.event(event, self.menu.pause_images,
+                                              self.menu.pause_positions,
+                                              self.menu.pause_buttons)
+                if pause_event == "Resume":
+                    self.state = GameState.PLAYING
+                    self.menu.hovered = None
+                elif pause_event == "Main Menu":
+                    self.state = GameState.MAIN_MENU
+                    self.menu.hovered = None
+                elif (event.type == pygame.KEYDOWN
+                      and event.key == pygame.K_ESCAPE):
+                    self.state = GameState.PLAYING
+                    self.menu.hovered = None
 
     def handle_cheat_key(self, key: int) -> None:
         """Cheat keys (only when cheat_mode is true in the config).
@@ -148,6 +179,10 @@ class Game:
             self.renderer.draw(self.maze_surface, self.ghosts, self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
+        if self.state == GameState.INSTRUCTIONS:
+            self.menu.draw_instructions()
+        if self.state == GameState.PAUSE:
+            self.menu.draw_pause()
         pygame.display.flip()
 
     def death(self) -> None:

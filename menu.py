@@ -39,8 +39,32 @@ class Menu:
             pygame.image.load("./assets/menu/btn_instructions_hover.png"),
             pygame.image.load("./assets/menu/btn_exit_hover.png"),
         ]
+        self.instructions: pygame.Surface = pygame.image.load(
+            "./assets/menu/controls.png")
+        self.instructions_pos: tuple[int, int] = (
+            (self.screen.get_width() - self.instructions.get_width()) // 2,
+            (self.screen.get_height() - self.instructions.get_height()) // 2)
         self.title: pygame.Surface = pygame.image.load(
             "./assets/menu/title.png")
+        self.pause_buttons: list[str] = [
+            "Resume",
+            "Main Menu",
+        ]
+        self.pause_title: pygame.Surface = pygame.image.load(
+            "./assets/pause/title.png")
+        self.pause_frame: pygame.Surface = pygame.image.load(
+            "./assets/pause/frame.png")
+        self.pause_frame_pos: tuple[int, int] = (
+            (self.screen.get_width() - self.pause_frame.get_width()) // 2,
+            (self.screen.get_height() - self.pause_frame.get_height()) // 2)
+        self.pause_images: list[pygame.Surface] = [
+            pygame.image.load("./assets/pause/btn_resume.png"),
+            pygame.image.load("./assets/pause/btn_main_menu.png"),
+        ]
+        self.pause_images_hover: list[pygame.Surface] = [
+            pygame.image.load("./assets/pause/btn_resume_hover.png"),
+            pygame.image.load("./assets/pause/btn_main_menu_hover.png"),
+        ]
         self.hovered: int | None = None
         self.positions: list[tuple[int, int]] = []
         total_h = (self.title.get_height() + TITLE_GAP
@@ -55,33 +79,66 @@ class Menu:
             self.positions.append((x, y))
             y += img.get_height() + BUTTON_GAP
 
-    def button_at(self, mx: int, my: int) -> int | None:
+        self.pause_positions: list[tuple[int, int]] = []
+        total_h = (self.pause_title.get_height() + TITLE_GAP
+                   + sum(img.get_height() for img in self.pause_images)
+                   + BUTTON_GAP * (len(self.pause_images) - 1))
+        y = (self.screen.get_height() - total_h) // 2
+        title_x = ((self.screen.get_width() - self.pause_title.get_width())
+                   // 2)
+        self.pause_title_pos: tuple[int, int] = (title_x, y)
+        y += self.pause_title.get_height() + TITLE_GAP
+        for img in self.pause_images:
+            x = (self.screen.get_width() - img.get_width()) // 2
+            self.pause_positions.append((x, y))
+            y += img.get_height() + BUTTON_GAP
+
+    def button_at(self, mx: int, my: int,
+                  images: list[pygame.Surface],
+                  positions: list[tuple[int, int]]) -> int | None:
         """Return the index of the button under (mx, my), or None.
 
         Args:
             mx: Mouse x position in the window.
             my: Mouse y position in the window.
+            images: Button images of the menu to test.
+            positions: Top-left corner of each button, same order.
         """
-        for i in range(len(self.images)):
-            x, y = self.positions[i]
-            w = self.images[i].get_width()
-            h = self.images[i].get_height()
+        for i in range(len(images)):
+            x, y = positions[i]
+            w = images[i].get_width()
+            h = images[i].get_height()
             if x <= mx < x + w and y <= my < y + h:
                 return i
         return None
 
-    def event(self, event: pygame.event.Event) -> str | None:
+    def event(self, event: pygame.event.Event,
+              images: list[pygame.Surface],
+              positions: list[tuple[int, int]],
+              names: list[str]) -> str | None:
         """Update the hovered button and return the clicked one.
+
+        Works for any menu: pass the lists of the main menu
+        (self.images, self.positions, self.buttons) or of the pause
+        menu (self.pause_images, self.pause_positions, self.pause_buttons).
 
         Args:
             event: A pygame event forwarded by Game.
+            images: Button images of the menu.
+            positions: Top-left corner of each button, same order.
+            names: Label returned for each button, same order.
 
         Returns:
             The label of the clicked button, or None.
         """
         if event.type == pygame.MOUSEMOTION:
-            self.hovered = self.button_at(*event.pos)
+            self.hovered = self.button_at(*event.pos, images, positions)
             return None
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            i = self.button_at(*event.pos, images, positions)
+            if i is not None:
+                return names[i]
+        return None
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             i = self.button_at(*event.pos)
             if i is not None:
@@ -97,3 +154,17 @@ class Menu:
                 self.screen.blit(self.images_hoover[i], self.positions[i])
             else:
                 self.screen.blit(self.images[i], self.positions[i])
+
+    def draw_instructions(self) -> None:
+        self.screen.fill(BACKGROUND)
+        self.screen.blit(self.instructions, self.instructions_pos)
+
+    def draw_pause(self) -> None:
+        self.screen.blit(self.pause_frame, self.pause_frame_pos)
+        self.screen.blit(self.pause_title, self.pause_title_pos)
+        for i in range(len(self.pause_buttons)):
+            if i == self.hovered:
+                self.screen.blit(
+                    self.pause_images_hover[i], self.pause_positions[i])
+            else:
+                self.screen.blit(self.pause_images[i], self.pause_positions[i])
