@@ -5,7 +5,7 @@ import time
 import pygame
 
 from maze import Maze
-from renderer import Renderer
+from renderer import HUD_HEIGHT, Renderer
 from enum import Enum, auto
 from menu import Menu
 from entities.player import Player
@@ -60,10 +60,21 @@ class Game:
         self.running: bool = False
         self.state = GameState.MAIN_MENU
         self.menu = Menu(self.screen)
-        self.player = Player(self.maze)
         self.config = load_config("config/config.json")
+        self.new_game()
+
+    def new_game(self) -> None:
+        """Put everything that belongs to a game back to its start state.
+
+        New objects are created instead of resetting the old ones:
+        their __init__ already knows the start state.
+        """
+        self.player = Player(self.maze)
         self.ghosts = GhostTeam(self.maze, self.config, 0)
-        self.pacgum = set(Cell)
+        self.pacgum: set[Cell] = set()
+        self.lives = self.config.lives
+        self.menu.timer = 0.0
+        self.menu.hovered = None
 
     @staticmethod
     def fit_cell(width: int, height: int) -> int:
@@ -81,7 +92,7 @@ class Game:
         """
         info = pygame.display.Info()
         screen_w = int(info.current_w * SCREEN_RATIO)
-        screen_h = int(info.current_h * SCREEN_RATIO)
+        screen_h = int(info.current_h * SCREEN_RATIO) - HUD_HEIGHT
         if screen_w <= 0 or screen_h <= 0:
             return MAX_CELL
         cell = min(screen_w // width, screen_h // height)
@@ -97,7 +108,9 @@ class Game:
                     and self.state not in (GameState.INSTRUCTIONS,
                                            GameState.HIGH_SCORES,
                                            GameState.PLAYING,
-                                           GameState.PAUSE)):
+                                           GameState.PAUSE,
+                                           GameState.LOSE,
+                                           GameState.WIN)):
                 self.running = False
             elif (event.type == pygame.KEYDOWN
                     and event.key == pygame.K_SPACE
@@ -142,11 +155,16 @@ class Game:
                     self.menu.hovered = None
                 elif pause_event == "Main Menu":
                     self.state = GameState.MAIN_MENU
-                    self.menu.hovered = None
+                    self.new_game()
                 elif (event.type == pygame.KEYDOWN
                       and event.key == pygame.K_ESCAPE):
                     self.state = GameState.PLAYING
                     self.menu.hovered = None
+            elif self.state in (GameState.LOSE, GameState.WIN):
+                if (event.type == pygame.KEYDOWN
+                        and event.key == pygame.K_ESCAPE):
+                    self.state = GameState.MAIN_MENU
+                    self.new_game()
 
     def handle_cheat_key(self, key: int) -> None:
         """Cheat keys (only when cheat_mode is true in the config).
@@ -172,17 +190,25 @@ class Game:
             self.player.update(dt)
             self.ghosts.update(dt, self.player.cell,
                                self.player.current())
+            self.death()
+        elif self.state in (GameState.LOSE, GameState.WIN):
+            self.menu.update(dt)
 
     def draw(self) -> None:
         """Draw the current frame and show it."""
         if self.state == GameState.PLAYING:
-            self.renderer.draw(self.maze_surface, self.ghosts, self.player)
+            self.renderer.draw(self.maze_surface, self.ghosts,  self.lives,
+                               self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
         if self.state == GameState.INSTRUCTIONS:
             self.menu.draw_instructions()
         if self.state == GameState.PAUSE:
             self.menu.draw_pause()
+        if self.state == GameState.LOSE:
+            self.menu.draw_lose()
+        if self.state == GameState.WIN:
+            self.menu.draw_win()
         pygame.display.flip()
 
     def death(self) -> None:
@@ -190,6 +216,10 @@ class Game:
             if event.kind == EventKind.PACMAN_CAUGHT:
                 self.ghosts.reset()
                 self.player.respawn()
+                self.lives -= 1
+                if self.lives <= 0:
+                    self.state = GameState.LOSE
+                    self.menu.timer = 0.0
 
     def run(self) -> None:
         """Run the game loop until the window is closed."""
@@ -197,14 +227,12 @@ class Game:
         last = time.monotonic()
         try:
             while self.running:
-                self.death()
                 now = time.monotonic()
                 dt = now - last
                 last = now
                 self.handle_events()
                 self.update(dt)
                 self.draw()
-
                 elapsed = time.monotonic() - now
                 time.sleep(max(0.0, 1 / FPS - elapsed))
         finally:

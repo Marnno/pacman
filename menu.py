@@ -7,6 +7,7 @@ FONT_SIZE = 48
 TEXT_COLOR = (255, 255, 0)
 BUTTON_GAP = 30
 TITLE_GAP = 50
+FRAME_TIME = 0.12
 
 
 class Menu:
@@ -38,6 +39,14 @@ class Menu:
             pygame.image.load("./assets/menu/btn_highscores_hover.png"),
             pygame.image.load("./assets/menu/btn_instructions_hover.png"),
             pygame.image.load("./assets/menu/btn_exit_hover.png"),
+        ]
+        self.lose_images: list[pygame.Surface] = [
+            pygame.image.load(f"./assets/end/lose_{i}.png")
+            for i in range(8)
+        ]
+        self.win_images: list[pygame.Surface] = [
+            pygame.image.load(f"./assets/end/win_{i}.png")
+            for i in range(8)
         ]
         self.instructions: pygame.Surface = pygame.image.load(
             "./assets/menu/controls.png")
@@ -93,6 +102,8 @@ class Menu:
             self.pause_positions.append((x, y))
             y += img.get_height() + BUTTON_GAP
 
+        self.timer = 0.0
+
     def button_at(self, mx: int, my: int,
                   images: list[pygame.Surface],
                   positions: list[tuple[int, int]]) -> int | None:
@@ -145,6 +156,9 @@ class Menu:
                 return self.buttons[i]
         return None
 
+    def update(self, dt):
+        self.timer += dt
+
     def draw(self) -> None:
         """Draw the background and every button, hovered one highlighted."""
         self.screen.fill(BACKGROUND)
@@ -168,3 +182,13 @@ class Menu:
                     self.pause_images_hover[i], self.pause_positions[i])
             else:
                 self.screen.blit(self.pause_images[i], self.pause_positions[i])
+
+    def draw_lose(self) -> None:
+        index = int(self.timer / FRAME_TIME) % len(self.lose_images)
+        self.screen.fill(BACKGROUND)
+        self.screen.blit(self.lose_images[index], self.instructions_pos)
+
+    def draw_win(self) -> None:
+        index = int(self.timer / FRAME_TIME) % len(self.win_images)
+        self.screen.fill(BACKGROUND)
+        self.screen.blit(self.win_images[index], self.instructions_pos)

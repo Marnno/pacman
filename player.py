@@ -32,7 +32,7 @@ class Player:
         self.anim_timer += dt
         self.timer += dt
         if self.timer >= 0.3:
-            self.timer %= 0.3 
+            self.timer %= 0.3
             self.step()
 
     def step(self) -> None:
@@ -42,4 +42,3 @@ class Player:
             dx, dy = DIRECTIONS[self.current]
             self.pos[0] += dx
             self.pos[1] += dy
-       

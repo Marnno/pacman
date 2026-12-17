@@ -4,7 +4,6 @@ Only pygame functions that have an MLX equivalent are used:
 Surface (mlx_new_image), get_at (pixel read), set_at (pixel write),
 fill (mlx_clear_window) and blit (mlx_put_image_to_window).
 """
-# from entities.ghosts import Blinky, Pinky, Inky, Clyde
 import pygame
 import colorsys
 
@@ -22,6 +21,8 @@ GHOST_NAMES = ("blinky", "pinky", "inky", "clyde")
 GHOST_DIRECTIONS: dict[str, int] = {
     NORTH: "up", EAST: "right", SOUTH: "down", WEST: "left"}
 GHOST_FRAMES = 2
+HUD_HEIGHT = 64      # band reserved above the maze for the HUD, in pixels
+HUD_GAP = 12         # space between the label and the number, in pixels
 
 
 class Renderer:
@@ -54,6 +55,12 @@ class Renderer:
                         f"./assets/ghost/{name}_{word}_{frame}.png"),
                         self.sprite_size)
                     for frame in range(GHOST_FRAMES)]
+        self.digits: list[pygame.Surface] = [
+            pygame.image.load(f"./assets/hud/digit_{i}.png")
+            for i in range(10)
+        ]
+        self.lives_label: pygame.Surface = pygame.image.load(
+            "./assets/hud/lives.png")
 
     @staticmethod
     def resize(image: pygame.Surface, size: int) -> pygame.Surface:
@@ -117,10 +124,10 @@ class Renderer:
 
     @staticmethod
     def rainbow(x, y):
-        rainbow_period = 4000
+        rainbow_period = 3200
         color = x + y
         hsv = (color / rainbow_period) % 1
-        r, g, b = colorsys.hsv_to_rgb(hsv, 0.6, 1.0)
+        r, g, b = colorsys.hsv_to_rgb(hsv, 0.5, 1.0)
         return (int(r * 255), int(g * 255), int(b * 255))
 
     def build_maze_surface(self, maze: Maze) -> pygame.Surface:
@@ -257,16 +264,19 @@ class Renderer:
                                    2 * k, 2 * k, WALL_INNER)
 
     def draw(self, maze_surface: pygame.Surface, ghosts: GhostTeam,
-             *players: Player) -> None:
+             lives: int, *players: Player) -> None:
         """Draw one frame.
 
         Args:
             maze_surface: Surface returned by build_maze_surface.
+            ghosts: The ghost team to draw.
+            lives: Lives left, shown in the HUD.
             players: The players to draw, the last one on top.
         """
         self.screen.fill(BACKGROUND)
         x = (self.screen.get_width() - maze_surface.get_width()) // 2
-        y = (self.screen.get_height() - maze_surface.get_height()) // 2
+        y = HUD_HEIGHT + (self.screen.get_height() - HUD_HEIGHT
+                          - maze_surface.get_height()) // 2
         self.screen.blit(maze_surface, (x, y))
         offset = (self.cell - self.sprite_size) // 2
         for player in players:
@@ -281,3 +291,12 @@ class Renderer:
             image = self.ghost[ghost.name.lower()][direction][index]
             self.screen.blit(image, (x + ghost_x * self.cell + offset,
                                      y + ghost_y * self.cell + offset))
+        hud_x = x
+        hud_y = y - HUD_HEIGHT + (HUD_HEIGHT
+                                  - self.lives_label.get_height()) // 2
+        self.screen.blit(self.lives_label, (hud_x, hud_y))
+        digit_x = hud_x + self.lives_label.get_width() + HUD_GAP
+        for char in str(lives):
+            digit = self.digits[int(char)]
+            self.screen.blit(digit, (digit_x, hud_y))
+            digit_x += digit.get_width()
