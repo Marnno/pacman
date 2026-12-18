@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..config import GameConfig
-from ..entities import Position
+from config import GameConfig
+from entities import Position
 
 
 @dataclass(frozen=True)
