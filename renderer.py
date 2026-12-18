@@ -25,7 +25,7 @@ GHOST_NAMES = ("blinky", "pinky", "inky", "clyde")
 GHOST_DIRECTIONS: dict[str, int] = {
     NORTH: "up", EAST: "right", SOUTH: "down", WEST: "left"}
 GHOST_FRAMES = 2
-PACGUM_IMAGE = "./assets/pacgum/pacgum.png"
+PACGUM_IMAGE = "./assets/pacgums/pacgum.png"
 PACGUM_SCALE = 0.5
 SUPER_PACGUM_SCALE = 1.0
 
@@ -124,7 +124,7 @@ class Renderer:
                       if isinstance(pacgum, SuperPacgum)
                       else self.pacgum_sprite)
             offset = (self.cell - sprite.get_width()) // 2
-            cx, cy = pacgum.cell
+            cx, cy = pacgum.pos
             self.screen.blit(sprite, (x + cx * self.cell + offset,
                                       y + cy * self.cell + offset))
 
