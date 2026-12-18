@@ -13,7 +13,7 @@ from maze import EAST, NORTH, SOUTH, WEST
 from entities.ghost_team import GhostTeam
 from config import load_config
 from entities.ghost_team import EventKind
-from entities.mover import Cell
+from pacgum import PacgumField
 FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
@@ -63,7 +63,8 @@ class Game:
         self.player = Player(self.maze)
         self.config = load_config("config/config.json")
         self.ghosts = GhostTeam(self.maze, self.config, 0)
-        self.pacgum = set(Cell)
+        self.pacgums = PacgumField(self.maze, self.config)
+        self.score = 0
 
     @staticmethod
     def fit_cell(width: int, height: int) -> int:
@@ -170,13 +171,25 @@ class Game:
         """
         if self.state == GameState.PLAYING:
             self.player.update(dt)
+            self.eat_pacgum()
             self.ghosts.update(dt, self.player.cell,
                                self.player.current())
+
+    def eat_pacgum(self) -> None:
+        """Eat the pacgum under Pacman, apply its effect, detect a win."""
+        result = self.pacgums.eat_at(self.player.cell)
+        self.score += result.points
+        if result.frightens:
+            self.ghosts.frighten()
+        self.ghosts.update_pacgums(self.pacgums.left, self.pacgums.total)
+        if self.pacgums.cleared:
+            self.state = GameState.WIN
 
     def draw(self) -> None:
         """Draw the current frame and show it."""
         if self.state == GameState.PLAYING:
-            self.renderer.draw(self.maze_surface, self.ghosts, self.player)
+            self.renderer.draw(self.maze_surface, self.pacgums,
+                               self.ghosts, self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
         if self.state == GameState.INSTRUCTIONS:
