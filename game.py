@@ -73,6 +73,7 @@ class Game:
         self.ghosts = GhostTeam(self.maze, self.config, 0)
         self.pacgum: set[Cell] = set()
         self.lives = self.config.lives
+        self.time_left: float = self.config.level_max_time
         self.menu.timer = 0.0
         self.menu.hovered = None
 
@@ -191,14 +192,18 @@ class Game:
             self.ghosts.update(dt, self.player.cell,
                                self.player.current())
             self.death()
+            self.time_left -= dt
+            if self.time_left <= 0:
+                self.state = GameState.LOSE
+                self.menu.timer = 0.0
         elif self.state in (GameState.LOSE, GameState.WIN):
             self.menu.update(dt)
 
     def draw(self) -> None:
         """Draw the current frame and show it."""
         if self.state == GameState.PLAYING:
-            self.renderer.draw(self.maze_surface, self.ghosts,  self.lives,
-                               self.player)
+            self.renderer.draw(self.maze_surface, self.ghosts, self.lives,
+                               self.time_left, self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
         if self.state == GameState.INSTRUCTIONS:

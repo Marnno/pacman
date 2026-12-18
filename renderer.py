@@ -6,6 +6,7 @@ fill (mlx_clear_window) and blit (mlx_put_image_to_window).
 """
 import pygame
 import colorsys
+import math
 
 from maze import Maze, NORTH, EAST, SOUTH, WEST
 from entities.player import Player
@@ -13,7 +14,6 @@ from entities.ghost_team import GhostTeam
 Color = tuple[int, int, int]
 
 BACKGROUND: Color = (0, 0, 0)
-WALL: Color = (0, 0, 255)
 BLOCKED: Color = (255, 255, 0)
 WALL_INNER: Color = (0, 0, 0)
 WALL_RATIO = 8
@@ -21,8 +21,8 @@ GHOST_NAMES = ("blinky", "pinky", "inky", "clyde")
 GHOST_DIRECTIONS: dict[str, int] = {
     NORTH: "up", EAST: "right", SOUTH: "down", WEST: "left"}
 GHOST_FRAMES = 2
-HUD_HEIGHT = 64      # band reserved above the maze for the HUD, in pixels
-HUD_GAP = 12         # space between the label and the number, in pixels
+HUD_HEIGHT = 64
+HUD_GAP = 12
 
 
 class Renderer:
@@ -61,6 +61,8 @@ class Renderer:
         ]
         self.lives_label: pygame.Surface = pygame.image.load(
             "./assets/hud/lives.png")
+        self.timer_label: pygame.Surface = pygame.image.load(
+            "./assets/hud/timer.png")
 
     @staticmethod
     def resize(image: pygame.Surface, size: int) -> pygame.Surface:
@@ -263,14 +265,44 @@ class Renderer:
                     self.draw_rect(surface, gx * c - k, gy * c - k,
                                    2 * k, 2 * k, WALL_INNER)
 
+    def hud_width(self, label: pygame.Surface, value: int) -> int:
+        """Width in pixels of a label followed by a number.
+
+        Args:
+            label: Image of the label (e.g. "LIVES:").
+            value: Number written after the label.
+        """
+        width = label.get_width() + HUD_GAP
+        for char in str(value):
+            width += self.digits[int(char)].get_width()
+        return width
+
+    def draw_hud(self, label: pygame.Surface, value: int,
+                 x: int, y: int) -> None:
+        """Draw a label followed by a number, top-left corner at (x, y).
+
+        Args:
+            label: Image of the label (e.g. "LIVES:").
+            value: Number written after the label.
+            x: Left of the label, in pixels.
+            y: Top of the label, in pixels.
+        """
+        self.screen.blit(label, (x, y))
+        x += label.get_width() + HUD_GAP
+        for char in str(value):
+            digit = self.digits[int(char)]
+            self.screen.blit(digit, (x, y))
+            x += digit.get_width()
+
     def draw(self, maze_surface: pygame.Surface, ghosts: GhostTeam,
-             lives: int, *players: Player) -> None:
+             lives: int, time_left: float, *players: Player) -> None:
         """Draw one frame.
 
         Args:
             maze_surface: Surface returned by build_maze_surface.
             ghosts: The ghost team to draw.
             lives: Lives left, shown in the HUD.
+            time_left: Seconds left in the level, shown in the HUD.
             players: The players to draw, the last one on top.
         """
         self.screen.fill(BACKGROUND)
@@ -294,9 +326,8 @@ class Renderer:
         hud_x = x
         hud_y = y - HUD_HEIGHT + (HUD_HEIGHT
                                   - self.lives_label.get_height()) // 2
-        self.screen.blit(self.lives_label, (hud_x, hud_y))
-        digit_x = hud_x + self.lives_label.get_width() + HUD_GAP
-        for char in str(lives):
-            digit = self.digits[int(char)]
-            self.screen.blit(digit, (digit_x, hud_y))
-            digit_x += digit.get_width()
+        self.draw_hud(self.lives_label, lives, hud_x, hud_y)
+        seconds = max(0, math.ceil(time_left))
+        timer_x = (x + maze_surface.get_width()
+                   - self.hud_width(self.timer_label, seconds))
+        self.draw_hud(self.timer_label, seconds, timer_x, hud_y)
