@@ -179,7 +179,7 @@ class Game:
         """Eat the pacgum under Pacman, apply its effect, detect a win."""
         result = self.pacgums.eat_at(self.player.cell)
         self.score += result.points
-        if result.frightens:
+        if GhostTeam.is_frightened:
             self.ghosts.frighten()
         self.ghosts.update_pacgums(self.pacgums.left, self.pacgums.total)
         if self.pacgums.cleared:
