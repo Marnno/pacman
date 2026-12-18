@@ -11,6 +11,9 @@ import colorsys
 from maze import Maze, NORTH, EAST, SOUTH, WEST
 from entities.player import Player
 from entities.ghost_team import GhostTeam
+from pacgum import PacgumField, SuperPacgum
+
+
 Color = tuple[int, int, int]
 
 BACKGROUND: Color = (0, 0, 0)
@@ -22,6 +25,9 @@ GHOST_NAMES = ("blinky", "pinky", "inky", "clyde")
 GHOST_DIRECTIONS: dict[str, int] = {
     NORTH: "up", EAST: "right", SOUTH: "down", WEST: "left"}
 GHOST_FRAMES = 2
+PACGUM_IMAGE = "./assets/pacgum/pacgum.png"
+PACGUM_SCALE = 0.5
+SUPER_PACGUM_SCALE = 1.0
 
 
 class Renderer:
@@ -45,6 +51,13 @@ class Renderer:
         self.pac_man: dict[int, list[pygame.Surface]] = {
             direction: [self.orient(image, direction) for image in pacman]
             for direction in (NORTH, EAST, SOUTH, WEST)}
+        pacgum_image = pygame.image.load(PACGUM_IMAGE)
+        self.pacgum_sprite: pygame.Surface = self.resize(
+            pacgum_image, max(1, int(cell * PACGUM_SCALE))
+        )
+        self.super_pacgum_sprite: pygame.Surface = self.resize(
+            pacgum_image, max(1, int(cell * SUPER_PACGUM_SCALE))
+        )
         self.ghost: dict[str, dict[int, list[pygame.Surface]]] = {}
         for name in GHOST_NAMES:
             self.ghost[name] = {}
@@ -97,6 +110,23 @@ class Renderer:
                     src = (px, py)
                 turned.set_at((px, py), image.get_at(src))
         return turned
+
+    def draw_pacgums(self, pacgums: PacgumField, x: int, y: int) -> None:
+        """Blit every pacgum, centred in its cell.
+
+        Args:
+            pacgums: Pacgums of the level.
+            x: Left of the maze on the screen, in pixels.
+            y: Top of the maze on the screen, in pixels.
+        """
+        for pacgum in pacgums.remaining():
+            sprite = (self.super_pacgum_sprite
+                      if isinstance(pacgum, SuperPacgum)
+                      else self.pacgum_sprite)
+            offset = (self.cell - sprite.get_width()) // 2
+            cx, cy = pacgum.cell
+            self.screen.blit(sprite, (x + cx * self.cell + offset,
+                                      y + cy * self.cell + offset))
 
     @staticmethod
     def draw_rect(surface: pygame.Surface, x: int, y: int,
@@ -256,18 +286,21 @@ class Renderer:
                     self.draw_rect(surface, gx * c - k, gy * c - k,
                                    2 * k, 2 * k, WALL_INNER)
 
-    def draw(self, maze_surface: pygame.Surface, ghosts: GhostTeam,
-             *players: Player) -> None:
+    def draw(self, maze_surface: pygame.Surface, pacgums: PacgumField,
+             ghosts: GhostTeam, *players: Player) -> None:
         """Draw one frame.
 
         Args:
             maze_surface: Surface returned by build_maze_surface.
+            pacgums: Pacgums of the level.
+            ghosts: The ghost team.
             players: The players to draw, the last one on top.
         """
         self.screen.fill(BACKGROUND)
         x = (self.screen.get_width() - maze_surface.get_width()) // 2
         y = (self.screen.get_height() - maze_surface.get_height()) // 2
         self.screen.blit(maze_surface, (x, y))
+        self.draw_pacgums(pacgums, x, y)
         offset = (self.cell - self.sprite_size) // 2
         for player in players:
             cell_x, cell_y = player.player_pos()
