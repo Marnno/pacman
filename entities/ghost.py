@@ -168,9 +168,8 @@ class Ghost(Mover):
         Args:
             respawn_delay: Seconds before respaswning in its corner
         """
-        self.place(self.home)
-        self.mode = self.mode
-        self.respawn_timer = 0.0
+        self.mode = GhostMode.EATEN
+        self.respawn_timer = respawn_delay
 
     def respawn(self, mode: GhostMode) -> None:
         """Reappear in the home corner.

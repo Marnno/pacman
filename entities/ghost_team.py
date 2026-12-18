@@ -51,7 +51,7 @@ class GhostEvent:
 
     kind: EventKind
     ghost: str
-    points: int = 0
+    points: int = 200
 
 
 class GhostTeam:

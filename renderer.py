@@ -13,7 +13,7 @@ from maze import Maze, NORTH, EAST, SOUTH, WEST
 from entities.player import Player
 from entities.ghost_team import GhostTeam
 from pacgum import PacgumField, SuperPacgum
-
+from entities.ghost_team import GhostMode
 
 Color = tuple[int, int, int]
 
@@ -69,6 +69,19 @@ class Renderer:
                         f"./assets/ghost/{name}_{word}_{frame}.png"),
                         self.sprite_size)
                     for frame in range(GHOST_FRAMES)]
+        self.frightened: list[pygame.Surface] = [
+            self.resize(pygame.image.load(
+                f"./assets/ghost/frightened_{frame}.png"), self.sprite_size)
+            for frame in range(GHOST_FRAMES)]
+        self.frightened_flash: list[pygame.Surface] = [
+            self.resize(pygame.image.load(
+                f"./assets/ghost/frightened_flash_{frame}.png"),
+                self.sprite_size)
+            for frame in range(GHOST_FRAMES)]
+        self.eyes: dict[int, pygame.Surface] = {
+            direction: self.resize(pygame.image.load(
+                f"./assets/ghost/eyes_{word}.png"), self.sprite_size)
+            for direction, word in GHOST_DIRECTIONS.items()}
         self.digits: list[pygame.Surface] = [
             pygame.image.load(f"./assets/hud/digit_{i}.png")
             for i in range(10)
@@ -354,9 +367,19 @@ class Renderer:
         for ghost in ghosts.ghosts:
             ghost_x, ghost_y = ghost.ghost_pos()
             direction, index = ghost.frame()
-            image = self.ghost[ghost.name.lower()][direction][index]
-            self.screen.blit(image, (x + ghost_x * self.cell + offset,
-                                     y + ghost_y * self.cell + offset))
+
+            if ghost.mode == GhostMode.FRIGHTENED:
+                image = self.frightened[index]
+                self.screen.blit(image, (x + ghost_x * self.cell + offset,
+                                         y + ghost_y * self.cell + offset))
+            elif ghost.mode == GhostMode.EATEN:
+                image = self.eyes[direction]
+                self.screen.blit(image, (x + ghost_x * self.cell + offset,
+                                         y + ghost_y * self.cell + offset))
+            else:
+                image = self.ghost[ghost.name.lower()][direction][index]
+                self.screen.blit(image, (x + ghost_x * self.cell + offset,
+                                         y + ghost_y * self.cell + offset))
         hud_x = x
         hud_y = y - HUD_HEIGHT + (HUD_HEIGHT
                                   - self.lives_label.get_height()) // 2

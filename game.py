@@ -14,6 +14,7 @@ from entities.ghost_team import GhostTeam
 from config import load_config
 from entities.ghost_team import EventKind
 from pacgum import PacgumField
+from entities.ghost_team import GhostEvent
 FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
@@ -193,7 +194,7 @@ class Game:
             self.eat_pacgum()
             self.ghosts.update(dt, self.player.cell,
                                self.player.current())
-            self.death()
+            self.handle_ghosts()
             self.time_left -= dt
             if self.time_left <= 0:
                 self.state = GameState.LOSE
@@ -205,7 +206,7 @@ class Game:
         """Eat the pacgum under Pacman, apply its effect, detect a win."""
         result = self.pacgums.eat_at(self.player.cell)
         self.score += result.points
-        if GhostTeam.is_frightened:
+        if result.power_duration > 0:
             self.ghosts.frighten()
         self.ghosts.update_pacgums(self.pacgums.left, self.pacgums.total)
         if self.pacgums.cleared:
@@ -229,7 +230,7 @@ class Game:
             self.menu.draw_win()
         pygame.display.flip()
 
-    def death(self) -> None:
+    def handle_ghosts(self) -> None:
         for event in self.ghosts.collisions(self.player.player_pos()):
             if event.kind == EventKind.PACMAN_CAUGHT:
                 self.ghosts.reset()
@@ -238,6 +239,9 @@ class Game:
                 if self.lives <= 0:
                     self.state = GameState.LOSE
                     self.menu.timer = 0.0
+            elif event.kind == EventKind.GHOST_EATEN:
+                self.score += GhostEvent.points
+                print(self.score)
 
     def run(self) -> None:
         """Run the game loop until the window is closed."""
@@ -245,7 +249,6 @@ class Game:
         last = time.monotonic()
         try:
             while self.running:
-                self.death()
                 now = time.monotonic()
                 dt = now - last
                 last = now
