@@ -4,6 +4,7 @@ Only pygame functions that have an MLX equivalent are used:
 Surface (mlx_new_image), get_at (pixel read), set_at (pixel write),
 fill (mlx_clear_window) and blit (mlx_put_image_to_window).
 """
+# from entities.ghosts import Blinky, Pinky, Inky, Clyde
 import pygame
 import colorsys
 import math
@@ -11,6 +12,9 @@ import math
 from maze import Maze, NORTH, EAST, SOUTH, WEST
 from entities.player import Player
 from entities.ghost_team import GhostTeam
+from pacgum import PacgumField, SuperPacgum
+
+
 Color = tuple[int, int, int]
 
 BACKGROUND: Color = (0, 0, 0)
@@ -23,6 +27,9 @@ GHOST_DIRECTIONS: dict[str, int] = {
 GHOST_FRAMES = 2
 HUD_HEIGHT = 64
 HUD_GAP = 12
+PACGUM_IMAGE = "./assets/pacgums/pacgum.png"
+PACGUM_SCALE = 0.5
+SUPER_PACGUM_SCALE = 1.0
 
 
 class Renderer:
@@ -46,6 +53,13 @@ class Renderer:
         self.pac_man: dict[int, list[pygame.Surface]] = {
             direction: [self.orient(image, direction) for image in pacman]
             for direction in (NORTH, EAST, SOUTH, WEST)}
+        pacgum_image = pygame.image.load(PACGUM_IMAGE)
+        self.pacgum_sprite: pygame.Surface = self.resize(
+            pacgum_image, max(1, int(cell * PACGUM_SCALE))
+        )
+        self.super_pacgum_sprite: pygame.Surface = self.resize(
+            pacgum_image, max(1, int(cell * SUPER_PACGUM_SCALE))
+        )
         self.ghost: dict[str, dict[int, list[pygame.Surface]]] = {}
         for name in GHOST_NAMES:
             self.ghost[name] = {}
@@ -106,6 +120,23 @@ class Renderer:
                     src = (px, py)
                 turned.set_at((px, py), image.get_at(src))
         return turned
+
+    def draw_pacgums(self, pacgums: PacgumField, x: int, y: int) -> None:
+        """Blit every pacgum, centred in its cell.
+
+        Args:
+            pacgums: Pacgums of the level.
+            x: Left of the maze on the screen, in pixels.
+            y: Top of the maze on the screen, in pixels.
+        """
+        for pacgum in pacgums.remaining():
+            sprite = (self.super_pacgum_sprite
+                      if isinstance(pacgum, SuperPacgum)
+                      else self.pacgum_sprite)
+            offset = (self.cell - sprite.get_width()) // 2
+            cx, cy = pacgum.pos
+            self.screen.blit(sprite, (x + cx * self.cell + offset,
+                                      y + cy * self.cell + offset))
 
     @staticmethod
     def draw_rect(surface: pygame.Surface, x: int, y: int,
@@ -294,12 +325,14 @@ class Renderer:
             self.screen.blit(digit, (x, y))
             x += digit.get_width()
 
-    def draw(self, maze_surface: pygame.Surface, ghosts: GhostTeam,
-             lives: int, time_left: float, *players: Player) -> None:
+    def draw(self, maze_surface: pygame.Surface, pacgums: PacgumField,
+             ghosts: GhostTeam, lives: int, time_left: float,
+             *players: Player) -> None:
         """Draw one frame.
 
         Args:
             maze_surface: Surface returned by build_maze_surface.
+            pacgums: Pacgums of the level.
             ghosts: The ghost team to draw.
             lives: Lives left, shown in the HUD.
             time_left: Seconds left in the level, shown in the HUD.
@@ -310,6 +343,7 @@ class Renderer:
         y = HUD_HEIGHT + (self.screen.get_height() - HUD_HEIGHT
                           - maze_surface.get_height()) // 2
         self.screen.blit(maze_surface, (x, y))
+        self.draw_pacgums(pacgums, x, y)
         offset = (self.cell - self.sprite_size) // 2
         for player in players:
             cell_x, cell_y = player.player_pos()

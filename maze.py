@@ -80,6 +80,25 @@ class Maze:
         """Return True if (x, y) is inside the maze."""
         return 0 <= x < self.width and 0 <= y < self.height
 
+    def corners(self) -> tuple[tuple[int, int], ...]:
+        """The 4 corner cells: top-left, top-right, bottom-left,
+        bottom-right.
+
+        Ghosts start there and super-pacgums are placed there: both use
+        this method so they always agree.
+        """
+        right, bottom = self.width - 1, self.height - 1
+        return ((0, 0), (right, 0), (0, bottom), (right, bottom))
+
+    def open_cells(self) -> list[tuple[int, int]]:
+        """Every cell that is not part of the '42', row by row.
+
+        With the assigned generator these cells are all connected to
+        each other (no isolated area).
+        """
+        return [(x, y) for y in range(self.height) for x in range(self.width)
+                if not self.is_blocked(x, y)]
+
     def is_blocked(self, x: int, y: int) -> bool:
         """Return True if the cell is closed on all sides (the '42')."""
         return self.grid[y][x] == BLOCKED

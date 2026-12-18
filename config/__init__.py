@@ -1,6 +1,7 @@
 """Configuration package: ``load_config`` is the only entry point needed.
 """
 
+from pathlib import Path
 from config.errors import ConfigError
 from config.models import GameConfig, LevelConfig
 from config.json_handler import read_config_file
@@ -9,7 +10,10 @@ from config.validator import build_config
 __all__ = ["ConfigError", "GameConfig", "LevelConfig", "load_config"]
 
 
-def load_config(path: str) -> GameConfig:
+CONFIG_PATH = Path(__file__).parent / "config.json"
+
+
+def load_config(path=CONFIG_PATH) -> GameConfig:
     """Read, clean and validate a configuration file.
 
     Args:

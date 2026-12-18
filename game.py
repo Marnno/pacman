@@ -13,7 +13,7 @@ from maze import EAST, NORTH, SOUTH, WEST
 from entities.ghost_team import GhostTeam
 from config import load_config
 from entities.ghost_team import EventKind
-from entities.mover import Cell
+from pacgum import PacgumField
 FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
@@ -71,7 +71,8 @@ class Game:
         """
         self.player = Player(self.maze)
         self.ghosts = GhostTeam(self.maze, self.config, 0)
-        self.pacgum: set[Cell] = set()
+        self.pacgums = PacgumField(self.maze, self.config)
+        self.score = 0
         self.lives = self.config.lives
         self.time_left: float = self.config.level_max_time
         self.menu.timer = 0.0
@@ -189,6 +190,7 @@ class Game:
         """
         if self.state == GameState.PLAYING:
             self.player.update(dt)
+            self.eat_pacgum()
             self.ghosts.update(dt, self.player.cell,
                                self.player.current())
             self.death()
@@ -199,11 +201,22 @@ class Game:
         elif self.state in (GameState.LOSE, GameState.WIN):
             self.menu.update(dt)
 
+    def eat_pacgum(self) -> None:
+        """Eat the pacgum under Pacman, apply its effect, detect a win."""
+        result = self.pacgums.eat_at(self.player.cell)
+        self.score += result.points
+        if GhostTeam.is_frightened:
+            self.ghosts.frighten()
+        self.ghosts.update_pacgums(self.pacgums.left, self.pacgums.total)
+        if self.pacgums.cleared:
+            self.state = GameState.WIN
+            self.menu.timer = 0.0
+
     def draw(self) -> None:
         """Draw the current frame and show it."""
         if self.state == GameState.PLAYING:
-            self.renderer.draw(self.maze_surface, self.ghosts, self.lives,
-                               self.time_left, self.player)
+            self.renderer.draw(self.maze_surface, self.pacgums, self.ghosts,
+                               self.lives, self.time_left, self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
         if self.state == GameState.INSTRUCTIONS:
@@ -232,12 +245,14 @@ class Game:
         last = time.monotonic()
         try:
             while self.running:
+                self.death()
                 now = time.monotonic()
                 dt = now - last
                 last = now
                 self.handle_events()
                 self.update(dt)
                 self.draw()
+
                 elapsed = time.monotonic() - now
                 time.sleep(max(0.0, 1 / FPS - elapsed))
         finally:

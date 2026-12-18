@@ -72,7 +72,7 @@ class GhostTeam:
         self.schedule = ModeSchedule(self.rules.phases)
         self._rng = rng if rng is not None else random.Random()
         self._edible_duration = float(config.edible_duration)
-        self._respawnd_delay = float(config.ghost_respawn_delay)
+        self._respawn_delay = float(config.ghost_respawn_delay)
         self._points_per_ghost = config.points_per_ghost
         right, bottom = maze.width - 1, maze.height - 1
 

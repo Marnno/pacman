@@ -1,19 +1,24 @@
-MAZE_ZIP	= mazegenerator-00001.zip
-LIBS		= libs
-MAIN		= pac-man.py
-CONFIG		= config.json
-EXCLUDE		= .venv,$(LIBS),prototype
+MAZE_ZIP    = mazegenerator-00001.zip
+LIBS        = libs
+WHEEL       = $(LIBS)/mazegenerator-2.1.0-py3-none-any.whl
+MAIN        = pac-man.py
+CONFIG      = config.json
+EXCLUDE     = .venv,$(LIBS),prototype
 
 .PHONY: install run debug clean fclean lint lint-strict
 
-install:
-	unzip -o $(MAZE_ZIP) -d $(LIBS)
+$(WHEEL): $(MAZE_ZIP)
+	mkdir -p $(LIBS)
+	unzip -o -j $(MAZE_ZIP) '*.whl' -d $(LIBS)
+	touch $@
+
+install: $(WHEEL)
 	uv sync --reinstall-package mazegenerator
 
-run:
+run: $(WHEEL)
 	uv run python $(MAIN) $(CONFIG)
 
-debug:
+debug: $(WHEEL)
 	uv run python -m pdb $(MAIN) $(CONFIG)
 
 clean:
