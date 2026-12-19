@@ -90,6 +90,8 @@ class Renderer:
             "./assets/hud/lives.png")
         self.timer_label: pygame.Surface = pygame.image.load(
             "./assets/hud/timer.png")
+        self.score_label: pygame.Surface = pygame.image.load(
+            "./assets/hud/score.png")
 
     @staticmethod
     def resize(image: pygame.Surface, size: int) -> pygame.Surface:
@@ -339,7 +341,7 @@ class Renderer:
             x += digit.get_width()
 
     def draw(self, maze_surface: pygame.Surface, pacgums: PacgumField,
-             ghosts: GhostTeam, lives: int, time_left: float,
+             ghosts: GhostTeam, lives: int, time_left: float, score: int,
              *players: Player) -> None:
         """Draw one frame.
 
@@ -349,6 +351,7 @@ class Renderer:
             ghosts: The ghost team to draw.
             lives: Lives left, shown in the HUD.
             time_left: Seconds left in the level, shown in the HUD.
+            score: Current score, shown in the HUD.
             players: The players to draw, the last one on top.
         """
         self.screen.fill(BACKGROUND)
@@ -388,3 +391,6 @@ class Renderer:
         timer_x = (x + maze_surface.get_width()
                    - self.hud_width(self.timer_label, seconds))
         self.draw_hud(self.timer_label, seconds, timer_x, hud_y)
+        score_x = x + (maze_surface.get_width()
+                       - self.hud_width(self.score_label, score)) // 2
+        self.draw_hud(self.score_label, score, score_x, hud_y)

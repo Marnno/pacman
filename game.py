@@ -217,7 +217,8 @@ class Game:
         """Draw the current frame and show it."""
         if self.state == GameState.PLAYING:
             self.renderer.draw(self.maze_surface, self.pacgums, self.ghosts,
-                               self.lives, self.time_left, self.player)
+                               self.lives, self.time_left, self.score,
+                               self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
         if self.state == GameState.INSTRUCTIONS:
