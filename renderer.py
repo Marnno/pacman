@@ -9,6 +9,7 @@ import pygame
 import colorsys
 import math
 
+from image_loader import load_image
 from maze import Maze, NORTH, EAST, SOUTH, WEST
 from entities.player import Player
 from entities.ghost_team import GhostTeam
@@ -27,6 +28,13 @@ GHOST_DIRECTIONS: dict[str, int] = {
 GHOST_FRAMES = 2
 HUD_HEIGHT = 64
 HUD_GAP = 12
+# real sizes of the HUD images, used if a file cannot be loaded
+DIGIT_SIZE = (33, 45)
+LABEL_SIZE = (195, 45)
+CHEAT_PANEL_SIZE = (220, 490)
+CHEAT_PANEL_GAP = 20       # space between the cheat panel and the maze
+# width to keep free on each side of the maze for the cheat panel
+CHEAT_PANEL_SPACE = CHEAT_PANEL_SIZE[0] + CHEAT_PANEL_GAP
 PACGUM_IMAGE = "./assets/pacgums/pacgum.png"
 PACGUM_SCALE = 0.5
 SUPER_PACGUM_SCALE = 1.0
@@ -47,13 +55,13 @@ class Renderer:
         self.wall: int = max(1, cell // WALL_RATIO)
         self.sprite_size: int = max(1, cell - 2 * self.wall)
         pacman: list[pygame.Surface] = [
-            self.resize(pygame.image.load(f"./assets/player/player{i}.png"),
+            self.resize(load_image(f"./assets/player/player{i}.png"),
                         self.sprite_size)
             for i in range(1, 5)]
         self.pac_man: dict[int, list[pygame.Surface]] = {
             direction: [self.orient(image, direction) for image in pacman]
             for direction in (NORTH, EAST, SOUTH, WEST)}
-        pacgum_image = pygame.image.load(PACGUM_IMAGE)
+        pacgum_image = load_image(PACGUM_IMAGE)
         self.pacgum_sprite: pygame.Surface = self.resize(
             pacgum_image, max(1, int(cell * PACGUM_SCALE))
         )
@@ -65,33 +73,35 @@ class Renderer:
             self.ghost[name] = {}
             for direction, word in GHOST_DIRECTIONS.items():
                 self.ghost[name][direction] = [
-                    self.resize(pygame.image.load(
+                    self.resize(load_image(
                         f"./assets/ghost/{name}_{word}_{frame}.png"),
                         self.sprite_size)
                     for frame in range(GHOST_FRAMES)]
         self.frightened: list[pygame.Surface] = [
-            self.resize(pygame.image.load(
+            self.resize(load_image(
                 f"./assets/ghost/frightened_{frame}.png"), self.sprite_size)
             for frame in range(GHOST_FRAMES)]
         self.frightened_flash: list[pygame.Surface] = [
-            self.resize(pygame.image.load(
+            self.resize(load_image(
                 f"./assets/ghost/frightened_flash_{frame}.png"),
                 self.sprite_size)
             for frame in range(GHOST_FRAMES)]
         self.eyes: dict[int, pygame.Surface] = {
-            direction: self.resize(pygame.image.load(
+            direction: self.resize(load_image(
                 f"./assets/ghost/eyes_{word}.png"), self.sprite_size)
             for direction, word in GHOST_DIRECTIONS.items()}
         self.digits: list[pygame.Surface] = [
-            pygame.image.load(f"./assets/hud/digit_{i}.png")
+            load_image(f"./assets/hud/digit_{i}.png", DIGIT_SIZE)
             for i in range(10)
         ]
-        self.lives_label: pygame.Surface = pygame.image.load(
-            "./assets/hud/lives.png")
-        self.timer_label: pygame.Surface = pygame.image.load(
-            "./assets/hud/timer.png")
-        self.score_label: pygame.Surface = pygame.image.load(
-            "./assets/hud/score.png")
+        self.lives_label: pygame.Surface = load_image(
+            "./assets/hud/lives.png", LABEL_SIZE)
+        self.timer_label: pygame.Surface = load_image(
+            "./assets/hud/timer.png", LABEL_SIZE)
+        self.score_label: pygame.Surface = load_image(
+            "./assets/hud/score.png", LABEL_SIZE)
+        self.cheat_panel: pygame.Surface = load_image(
+            "./assets/hud/cheats.png", CHEAT_PANEL_SIZE)
 
     @staticmethod
     def resize(image: pygame.Surface, size: int) -> pygame.Surface:
@@ -340,9 +350,19 @@ class Renderer:
             self.screen.blit(digit, (x, y))
             x += digit.get_width()
 
+    def draw_cheats(self, maze_x: int, maze_y: int) -> None:
+        """Draw the cheat keys panel on the left of the maze.
+
+        Args:
+            maze_x: Left of the maze on the screen, in pixels.
+            maze_y: Top of the maze on the screen, in pixels.
+        """
+        panel_x = maze_x - CHEAT_PANEL_GAP - self.cheat_panel.get_width()
+        self.screen.blit(self.cheat_panel, (panel_x, maze_y))
+
     def draw(self, maze_surface: pygame.Surface, pacgums: PacgumField,
              ghosts: GhostTeam, lives: int, time_left: float, score: int,
-             *players: Player) -> None:
+             cheats: bool, *players: Player) -> None:
         """Draw one frame.
 
         Args:
@@ -352,6 +372,7 @@ class Renderer:
             lives: Lives left, shown in the HUD.
             time_left: Seconds left in the level, shown in the HUD.
             score: Current score, shown in the HUD.
+            cheats: Whether cheat mode is on (shows the cheat keys panel).
             players: The players to draw, the last one on top.
         """
         self.screen.fill(BACKGROUND)
@@ -394,3 +415,5 @@ class Renderer:
         score_x = x + (maze_surface.get_width()
                        - self.hud_width(self.score_label, score)) // 2
         self.draw_hud(self.score_label, score, score_x, hud_y)
+        if cheats:
+            self.draw_cheats(x, y)

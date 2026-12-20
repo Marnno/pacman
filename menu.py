@@ -2,12 +2,19 @@
 
 import pygame
 
+from image_loader import load_image
 from renderer import BACKGROUND
 FONT_SIZE = 48
 TEXT_COLOR = (255, 255, 0)
 BUTTON_GAP = 30
 TITLE_GAP = 50
 FRAME_TIME = 0.12
+# real sizes of the images, used if a file cannot be loaded
+BUTTON_SIZE = (600, 120)
+FULL_SIZE = (1280, 720)
+TITLE_SIZE = (650, 140)
+PAUSE_TITLE_SIZE = (568, 140)
+PAUSE_FRAME_SIZE = (760, 600)
 
 
 class Menu:
@@ -29,50 +36,51 @@ class Menu:
         self.selected: int = 0
         self.font: pygame.font.Font = pygame.font.Font(None, FONT_SIZE)
         self.images: list[pygame.Surface] = [
-            pygame.image.load("./assets/menu/btn_start.png"),
-            pygame.image.load("./assets/menu/btn_highscores.png"),
-            pygame.image.load("./assets/menu/btn_instructions.png"),
-            pygame.image.load("./assets/menu/btn_exit.png"),
+            load_image("./assets/menu/btn_start.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_highscores.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_instructions.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_exit.png", BUTTON_SIZE),
         ]
         self.images_hoover: list[pygame.Surface] = [
-            pygame.image.load("./assets/menu/btn_start_hover.png"),
-            pygame.image.load("./assets/menu/btn_highscores_hover.png"),
-            pygame.image.load("./assets/menu/btn_instructions_hover.png"),
-            pygame.image.load("./assets/menu/btn_exit_hover.png"),
+            load_image("./assets/menu/btn_start_hover.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_highscores_hover.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_instructions_hover.png",
+                       BUTTON_SIZE),
+            load_image("./assets/menu/btn_exit_hover.png", BUTTON_SIZE),
         ]
         self.lose_images: list[pygame.Surface] = [
-            pygame.image.load(f"./assets/end/lose_{i}.png")
+            load_image(f"./assets/end/lose_{i}.png", FULL_SIZE)
             for i in range(8)
         ]
         self.win_images: list[pygame.Surface] = [
-            pygame.image.load(f"./assets/end/win_{i}.png")
+            load_image(f"./assets/end/win_{i}.png", FULL_SIZE)
             for i in range(8)
         ]
-        self.instructions: pygame.Surface = pygame.image.load(
-            "./assets/menu/controls.png")
+        self.instructions: pygame.Surface = load_image(
+            "./assets/menu/controls.png", FULL_SIZE)
         self.instructions_pos: tuple[int, int] = (
             (self.screen.get_width() - self.instructions.get_width()) // 2,
             (self.screen.get_height() - self.instructions.get_height()) // 2)
-        self.title: pygame.Surface = pygame.image.load(
-            "./assets/menu/title.png")
+        self.title: pygame.Surface = load_image(
+            "./assets/menu/title.png", TITLE_SIZE)
         self.pause_buttons: list[str] = [
             "Resume",
             "Main Menu",
         ]
-        self.pause_title: pygame.Surface = pygame.image.load(
-            "./assets/pause/title.png")
-        self.pause_frame: pygame.Surface = pygame.image.load(
-            "./assets/pause/frame.png")
+        self.pause_title: pygame.Surface = load_image(
+            "./assets/pause/title.png", PAUSE_TITLE_SIZE)
+        self.pause_frame: pygame.Surface = load_image(
+            "./assets/pause/frame.png", PAUSE_FRAME_SIZE)
         self.pause_frame_pos: tuple[int, int] = (
             (self.screen.get_width() - self.pause_frame.get_width()) // 2,
             (self.screen.get_height() - self.pause_frame.get_height()) // 2)
         self.pause_images: list[pygame.Surface] = [
-            pygame.image.load("./assets/pause/btn_resume.png"),
-            pygame.image.load("./assets/pause/btn_main_menu.png"),
+            load_image("./assets/pause/btn_resume.png", BUTTON_SIZE),
+            load_image("./assets/pause/btn_main_menu.png", BUTTON_SIZE),
         ]
         self.pause_images_hover: list[pygame.Surface] = [
-            pygame.image.load("./assets/pause/btn_resume_hover.png"),
-            pygame.image.load("./assets/pause/btn_main_menu_hover.png"),
+            load_image("./assets/pause/btn_resume_hover.png", BUTTON_SIZE),
+            load_image("./assets/pause/btn_main_menu_hover.png", BUTTON_SIZE),
         ]
         self.hovered: int | None = None
         self.positions: list[tuple[int, int]] = []
