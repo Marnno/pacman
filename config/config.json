@@ -1,6 +1,6 @@
 {
     "highscore_filename": "highscores.json",
-    "lives": 3,
+    "lives": 1,
     "pacgum": 42,
     "level_max_time": 120,
     "edible_duration": 8,

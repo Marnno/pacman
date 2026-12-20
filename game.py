@@ -18,7 +18,8 @@ FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
 MIN_CELL = 4
-SPEED_BOOST = 1.5      # speed multiplier of the B cheat
+SPEED_BOOST = 1.5
+NAME_MAX = 10
 
 
 class GameState(Enum):
@@ -99,6 +100,7 @@ class Game:
         self.menu.timer = 0.0
         self.menu.hovered = None
         self.load_level(0)
+        self.player_name = ""
 
     @staticmethod
     def fit_cell(width: int, height: int, side: int = 0) -> int:
@@ -190,10 +192,30 @@ class Game:
                     self.state = GameState.PLAYING
                     self.menu.hovered = None
             elif self.state in (GameState.LOSE, GameState.WIN):
-                if (event.type == pygame.KEYDOWN
-                        and event.key == pygame.K_ESCAPE):
-                    self.state = GameState.MAIN_MENU
-                    self.new_game()
+                if (event.type == pygame.KEYDOWN):
+                    if event.key == pygame.K_ESCAPE:
+                        self.state = GameState.MAIN_MENU
+                        self.new_game()
+                    elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                        self.submit_name()
+                    elif event.key == pygame.K_BACKSPACE:
+                        self.player_name = self.player_name[:-1]
+                    elif (event.unicode.isascii()
+                          and event.unicode.isalnum()
+                          and len(self.player_name) < NAME_MAX):
+                        self.player_name += event.unicode.upper()
+
+    def submit_name(self) -> None:
+        """ENTER on an end screen: validate the name, back to the menu.
+
+        Does nothing while the name is empty, so that ENTER pressed by
+        mistake does not skip the name entry.
+        The score will be saved in the highscores here.
+        """
+        if not self.player_name:
+            return
+        self.state = GameState.MAIN_MENU
+        self.new_game()
 
     def toggle_cheats(self) -> None:
         """C key: turn cheat mode on or off.
@@ -287,9 +309,9 @@ class Game:
         if self.state == GameState.PAUSE:
             self.menu.draw_pause()
         if self.state == GameState.LOSE:
-            self.menu.draw_lose()
+            self.menu.draw_lose(self.score, self.player_name)
         if self.state == GameState.WIN:
-            self.menu.draw_win()
+            self.menu.draw_win(self.score, self.player_name)
         pygame.display.flip()
 
     def handle_ghosts(self) -> None:

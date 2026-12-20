@@ -3,18 +3,21 @@
 import pygame
 
 from image_loader import load_image
-from renderer import BACKGROUND
+from renderer import BACKGROUND, DIGIT_SIZE
 FONT_SIZE = 48
 TEXT_COLOR = (255, 255, 0)
 BUTTON_GAP = 30
 TITLE_GAP = 50
 FRAME_TIME = 0.12
-# real sizes of the images, used if a file cannot be loaded
 BUTTON_SIZE = (600, 120)
 FULL_SIZE = (1280, 720)
 TITLE_SIZE = (650, 140)
 PAUSE_TITLE_SIZE = (568, 140)
 PAUSE_FRAME_SIZE = (760, 600)
+# "FINAL SCORE" box of the end screens (x, y, w, h), inside the image
+SCORE_BOX = (440, 330, 400, 76)
+# "ENTER YOUR NAME" box of the end screens (x, y, w, h), inside the image
+NAME_BOX = (340, 490, 600, 76)
 
 
 class Menu:
@@ -55,6 +58,10 @@ class Menu:
         self.win_images: list[pygame.Surface] = [
             load_image(f"./assets/end/win_{i}.png", FULL_SIZE)
             for i in range(8)
+        ]
+        self.digits: list[pygame.Surface] = [
+            load_image(f"./assets/hud/digit_{i}.png", DIGIT_SIZE)
+            for i in range(10)
         ]
         self.instructions: pygame.Surface = load_image(
             "./assets/menu/controls.png", FULL_SIZE)
@@ -191,12 +198,45 @@ class Menu:
             else:
                 self.screen.blit(self.pause_images[i], self.pause_positions[i])
 
-    def draw_lose(self) -> None:
+    def draw_score(self, score: int) -> None:
+        """Write the score centred in the FINAL SCORE box of an end screen.
+
+        Args:
+            score: Final score of the game.
+        """
+        images = [self.digits[int(char)] for char in str(score)]
+        width = sum(image.get_width() for image in images)
+        box_x, box_y, box_w, box_h = SCORE_BOX
+        x = self.instructions_pos[0] + box_x + (box_w - width) // 2
+        y = (self.instructions_pos[1] + box_y
+             + (box_h - images[0].get_height()) // 2)
+        for image in images:
+            self.screen.blit(image, (x, y))
+            x += image.get_width()
+
+    def draw_name(self, name: str) -> None:
+        """Write the name centred in the ENTER YOUR NAME box of an end screen.
+
+        Args:
+            name: Name typed by the player so far.
+        """
+        text = self.font.render(name, True, TEXT_COLOR)
+        box_x, box_y, box_w, box_h = NAME_BOX
+        x = self.instructions_pos[0] + box_x + (box_w - text.get_width()) // 2
+        y = (self.instructions_pos[1] + box_y
+             + (box_h - text.get_height()) // 2)
+        self.screen.blit(text, (x, y))
+
+    def draw_lose(self, score: int, name: str) -> None:
         index = int(self.timer / FRAME_TIME) % len(self.lose_images)
         self.screen.fill(BACKGROUND)
         self.screen.blit(self.lose_images[index], self.instructions_pos)
+        self.draw_score(score)
+        self.draw_name(name)
 
-    def draw_win(self) -> None:
+    def draw_win(self, score: int, name: str) -> None:
         index = int(self.timer / FRAME_TIME) % len(self.win_images)
         self.screen.fill(BACKGROUND)
         self.screen.blit(self.win_images[index], self.instructions_pos)
+        self.draw_score(score)
+        self.draw_name(name)
