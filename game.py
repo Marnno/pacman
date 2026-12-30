@@ -14,12 +14,12 @@ from entities.ghost_team import GhostTeam
 from config import load_config
 from entities.ghost_team import EventKind
 from pacgum import PacgumField
+from highscore import MAX_NAME_LENGTH, Highscores, NAME_CHARS, is_valid_name
 FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
 MIN_CELL = 4
 SPEED_BOOST = 1.5
-NAME_MAX = 10
 
 
 class GameState(Enum):
@@ -57,6 +57,7 @@ class Game:
         self.state = GameState.MAIN_MENU
         self.menu = Menu(self.screen)
         self.config = load_config("config/config.json")
+        self.scoreboard = Highscores(self.config.highscore_filename)
         self.cheats_on: bool = False
         self.new_game()
 
@@ -200,20 +201,20 @@ class Game:
                         self.submit_name()
                     elif event.key == pygame.K_BACKSPACE:
                         self.player_name = self.player_name[:-1]
-                    elif (event.unicode.isascii()
-                          and event.unicode.isalnum()
-                          and len(self.player_name) < NAME_MAX):
+                    elif (event.unicode in NAME_CHARS
+                        and len(self.player_name) < MAX_NAME_LENGTH):
                         self.player_name += event.unicode.upper()
 
     def submit_name(self) -> None:
-        """ENTER on an end screen: validate the name, back to the menu.
+        """ENTER on an end screen: save the score, back to the menu.
 
-        Does nothing while the name is empty, so that ENTER pressed by
-        mistake does not skip the name entry.
-        The score will be saved in the highscores here.
+        Does nothing while the name is empty (or only spaces), so that
+        ENTER pressed by mistake does not skip the name entry.
         """
-        if not self.player_name:
+        if not self.player_name.strip():
             return
+        self.scoreboard.add(self.player_name.strip(), self.score)
+        self.scoreboard.save()
         self.state = GameState.MAIN_MENU
         self.new_game()
 
@@ -306,6 +307,8 @@ class Game:
             self.menu.draw()
         if self.state == GameState.INSTRUCTIONS:
             self.menu.draw_instructions()
+        if self.state == GameState.HIGH_SCORES:
+            self.menu.draw_highscores(self.scoreboard.entries)
         if self.state == GameState.PAUSE:
             self.menu.draw_pause()
         if self.state == GameState.LOSE:
