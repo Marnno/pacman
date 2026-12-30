@@ -5,7 +5,7 @@ import time
 import pygame
 
 from maze import Maze
-from renderer import HUD_HEIGHT, Renderer
+from renderer import CHEAT_PANEL_SPACE, HUD_HEIGHT, Renderer
 from enum import Enum, auto
 from menu import Menu
 from entities.player import Player
@@ -14,11 +14,12 @@ from entities.ghost_team import GhostTeam
 from config import load_config
 from entities.ghost_team import EventKind
 from pacgum import PacgumField
-from entities.ghost_team import GhostEvent
 FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
 MIN_CELL = 4
+SPEED_BOOST = 1.5
+NAME_MAX = 10
 
 
 class GameState(Enum):
@@ -34,8 +35,7 @@ class GameState(Enum):
 class Game:
     """Own the window and run the game loop."""
 
-    def __init__(self, width: int = 15, height: int = 15,
-                 seed: int = 4) -> None:
+    def __init__(self) -> None:
         """Generate the first level and open the window.
 
         Args:
@@ -47,22 +47,44 @@ class Game:
             MazeError: If the maze cannot be generated.
             pygame.error: If the window cannot be opened.
         """
-        self.maze: Maze = Maze(width, height, seed)
         pygame.init()
-        cell = self.fit_cell(width, height)
         info = pygame.display.Info()
         self.screen: pygame.Surface = pygame.display.set_mode(
             (int(info.current_w * SCREEN_RATIO),
              int(info.current_h * SCREEN_RATIO)))
         pygame.display.set_caption("Pac-Man")
-        self.renderer: Renderer = Renderer(self.screen, cell)
-        self.maze_surface: pygame.Surface = (
-            self.renderer.build_maze_surface(self.maze))
         self.running: bool = False
         self.state = GameState.MAIN_MENU
         self.menu = Menu(self.screen)
         self.config = load_config("config/config.json")
+        self.cheats_on: bool = False
         self.new_game()
+
+    def load_level(self, index: int) -> None:
+        """Build everything that belongs to one level.
+
+        The first level uses the seed of the config, the next ones are
+        random (seed 0 means random for Maze).
+
+        Args:
+            index: Index of the level in config.levels, 0 for the first.
+
+        Raises:
+            MazeError: If the maze cannot be generated.
+        """
+        level = self.config.levels[index]
+        seed = self.config.seed if index == 0 else 0
+        self.maze: Maze = Maze(level.width, level.height, seed)
+        side = CHEAT_PANEL_SPACE if self.config.cheat_mode else 0
+        cell = self.fit_cell(level.width, level.height, side)
+        self.renderer: Renderer = Renderer(self.screen, cell)
+        self.maze_surface: pygame.Surface = (
+            self.renderer.build_maze_surface(self.maze))
+        self.player = Player(self.maze)
+        self.player.boost = SPEED_BOOST if self.speed_boost else 1.0
+        self.ghosts = GhostTeam(self.maze, self.config, index)
+        self.pacgums = PacgumField(self.maze, self.config)
+        self.time_left: float = self.config.level_max_time
 
     def new_game(self) -> None:
         """Put everything that belongs to a game back to its start state.
@@ -70,17 +92,18 @@ class Game:
         New objects are created instead of resetting the old ones:
         their __init__ already knows the start state.
         """
-        self.player = Player(self.maze)
-        self.ghosts = GhostTeam(self.maze, self.config, 0)
-        self.pacgums = PacgumField(self.maze, self.config)
+        self.level = 0
         self.score = 0
         self.lives = self.config.lives
-        self.time_left: float = self.config.level_max_time
+        self.invincible: bool = False
+        self.speed_boost: bool = False
         self.menu.timer = 0.0
         self.menu.hovered = None
+        self.load_level(0)
+        self.player_name = ""
 
     @staticmethod
-    def fit_cell(width: int, height: int) -> int:
+    def fit_cell(width: int, height: int, side: int = 0) -> int:
         """Return the biggest cell size so the maze fits on the screen.
 
         Must be called after pygame.init() and before set_mode(),
@@ -89,12 +112,13 @@ class Game:
         Args:
             width: Maze width in cells.
             height: Maze height in cells.
+            side: Pixels to keep free on each side of the maze.
 
         Returns:
             The cell size in pixels, between MIN_CELL and MAX_CELL.
         """
         info = pygame.display.Info()
-        screen_w = int(info.current_w * SCREEN_RATIO)
+        screen_w = int(info.current_w * SCREEN_RATIO) - 2 * side
         screen_h = int(info.current_h * SCREEN_RATIO) - HUD_HEIGHT
         if screen_w <= 0 or screen_h <= 0:
             return MAX_CELL
@@ -119,7 +143,7 @@ class Game:
                     and event.key == pygame.K_SPACE
                     and self.state == GameState.MAIN_MENU):
                 self.state = GameState.PLAYING
-                print(self.state)
+
             elif (self.state == GameState.MAIN_MENU):
                 event = self.menu.event(event, self.menu.images,
                                         self.menu.positions,
@@ -144,6 +168,10 @@ class Game:
                     self.player.player_input(WEST)
                 if event.key == pygame.K_ESCAPE:
                     self.state = GameState.PAUSE
+                if event.key == pygame.K_c and self.config.cheat_mode:
+                    self.toggle_cheats()
+                elif self.cheats_on:
+                    self.handle_cheat_key(event.key)
             elif (self.state in (GameState.INSTRUCTIONS,
                                  GameState.HIGH_SCORES)
                   and event.type == pygame.KEYDOWN):
@@ -164,24 +192,68 @@ class Game:
                     self.state = GameState.PLAYING
                     self.menu.hovered = None
             elif self.state in (GameState.LOSE, GameState.WIN):
-                if (event.type == pygame.KEYDOWN
-                        and event.key == pygame.K_ESCAPE):
-                    self.state = GameState.MAIN_MENU
-                    self.new_game()
+                if (event.type == pygame.KEYDOWN):
+                    if event.key == pygame.K_ESCAPE:
+                        self.state = GameState.MAIN_MENU
+                        self.new_game()
+                    elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                        self.submit_name()
+                    elif event.key == pygame.K_BACKSPACE:
+                        self.player_name = self.player_name[:-1]
+                    elif (event.unicode.isascii()
+                          and event.unicode.isalnum()
+                          and len(self.player_name) < NAME_MAX):
+                        self.player_name += event.unicode.upper()
+
+    def submit_name(self) -> None:
+        """ENTER on an end screen: validate the name, back to the menu.
+
+        Does nothing while the name is empty, so that ENTER pressed by
+        mistake does not skip the name entry.
+        The score will be saved in the highscores here.
+        """
+        if not self.player_name:
+            return
+        self.state = GameState.MAIN_MENU
+        self.new_game()
+
+    def toggle_cheats(self) -> None:
+        """C key: turn cheat mode on or off.
+
+        Turning it off also cancels the cheats that last in time.
+        """
+        self.cheats_on = not self.cheats_on
+        if not self.cheats_on:
+            self.invincible = False
+            self.speed_boost = False
+            self.player.boost = 1.0
 
     def handle_cheat_key(self, key: int) -> None:
-        """Cheat keys (only when cheat_mode is true in the config).
+        """Cheat keys (only when cheat mode is on).
 
+        I: invincibility on / off
+        N: skip the level
         F: frighten the ghosts
         G: freeze / unfreeze the ghosts
+        L: one more life
+        B: speed boost on / off
 
         Args:
             key: pygame key code
         """
-        if key == pygame.K_f:
+        if key == pygame.K_i:
+            self.invincible = not self.invincible
+        elif key == pygame.K_n:
+            self.next_level()
+        elif key == pygame.K_b:
+            self.speed_boost = not self.speed_boost
+            self.player.boost = SPEED_BOOST if self.speed_boost else 1.0
+        elif key == pygame.K_f:
             self.ghosts.frighten()
         elif key == pygame.K_g:
             self.ghosts.frozen = not self.ghosts.frozen
+        elif key == pygame.K_l:
+            self.lives += 1
 
     def update(self, dt: float) -> None:
         """Update the game logic (player, ghosts, timer...).
@@ -210,15 +282,26 @@ class Game:
             self.ghosts.frighten()
         self.ghosts.update_pacgums(self.pacgums.left, self.pacgums.total)
         if self.pacgums.cleared:
+            self.next_level()
+
+    def next_level(self) -> None:
+        """Go to the next level, or win the game after the last one.
+
+        Score and lives are kept: only the level is rebuilt.
+        """
+        if self.level == len(self.config.levels) - 1:
             self.state = GameState.WIN
             self.menu.timer = 0.0
+        else:
+            self.level += 1
+            self.load_level(self.level)
 
     def draw(self) -> None:
         """Draw the current frame and show it."""
         if self.state == GameState.PLAYING:
             self.renderer.draw(self.maze_surface, self.pacgums, self.ghosts,
                                self.lives, self.time_left, self.score,
-                               self.player)
+                               self.cheats_on, self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
         if self.state == GameState.INSTRUCTIONS:
@@ -226,14 +309,16 @@ class Game:
         if self.state == GameState.PAUSE:
             self.menu.draw_pause()
         if self.state == GameState.LOSE:
-            self.menu.draw_lose()
+            self.menu.draw_lose(self.score, self.player_name)
         if self.state == GameState.WIN:
-            self.menu.draw_win()
+            self.menu.draw_win(self.score, self.player_name)
         pygame.display.flip()
 
     def handle_ghosts(self) -> None:
         for event in self.ghosts.collisions(self.player.player_pos()):
             if event.kind == EventKind.PACMAN_CAUGHT:
+                if self.invincible:
+                    continue
                 self.ghosts.reset()
                 self.player.respawn()
                 self.lives -= 1
@@ -241,8 +326,7 @@ class Game:
                     self.state = GameState.LOSE
                     self.menu.timer = 0.0
             elif event.kind == EventKind.GHOST_EATEN:
-                self.score += GhostEvent.points
-                print(self.score)
+                self.score += event.points
 
     def run(self) -> None:
         """Run the game loop until the window is closed."""

@@ -2,12 +2,22 @@
 
 import pygame
 
-from renderer import BACKGROUND
+from image_loader import load_image
+from renderer import BACKGROUND, DIGIT_SIZE
 FONT_SIZE = 48
 TEXT_COLOR = (255, 255, 0)
 BUTTON_GAP = 30
 TITLE_GAP = 50
 FRAME_TIME = 0.12
+BUTTON_SIZE = (600, 120)
+FULL_SIZE = (1280, 720)
+TITLE_SIZE = (650, 140)
+PAUSE_TITLE_SIZE = (568, 140)
+PAUSE_FRAME_SIZE = (760, 600)
+# "FINAL SCORE" box of the end screens (x, y, w, h), inside the image
+SCORE_BOX = (440, 330, 400, 76)
+# "ENTER YOUR NAME" box of the end screens (x, y, w, h), inside the image
+NAME_BOX = (340, 490, 600, 76)
 
 
 class Menu:
@@ -29,50 +39,55 @@ class Menu:
         self.selected: int = 0
         self.font: pygame.font.Font = pygame.font.Font(None, FONT_SIZE)
         self.images: list[pygame.Surface] = [
-            pygame.image.load("./assets/menu/btn_start.png"),
-            pygame.image.load("./assets/menu/btn_highscores.png"),
-            pygame.image.load("./assets/menu/btn_instructions.png"),
-            pygame.image.load("./assets/menu/btn_exit.png"),
+            load_image("./assets/menu/btn_start.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_highscores.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_instructions.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_exit.png", BUTTON_SIZE),
         ]
         self.images_hoover: list[pygame.Surface] = [
-            pygame.image.load("./assets/menu/btn_start_hover.png"),
-            pygame.image.load("./assets/menu/btn_highscores_hover.png"),
-            pygame.image.load("./assets/menu/btn_instructions_hover.png"),
-            pygame.image.load("./assets/menu/btn_exit_hover.png"),
+            load_image("./assets/menu/btn_start_hover.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_highscores_hover.png", BUTTON_SIZE),
+            load_image("./assets/menu/btn_instructions_hover.png",
+                       BUTTON_SIZE),
+            load_image("./assets/menu/btn_exit_hover.png", BUTTON_SIZE),
         ]
         self.lose_images: list[pygame.Surface] = [
-            pygame.image.load(f"./assets/end/lose_{i}.png")
+            load_image(f"./assets/end/lose_{i}.png", FULL_SIZE)
             for i in range(8)
         ]
         self.win_images: list[pygame.Surface] = [
-            pygame.image.load(f"./assets/end/win_{i}.png")
+            load_image(f"./assets/end/win_{i}.png", FULL_SIZE)
             for i in range(8)
         ]
-        self.instructions: pygame.Surface = pygame.image.load(
-            "./assets/menu/controls.png")
+        self.digits: list[pygame.Surface] = [
+            load_image(f"./assets/hud/digit_{i}.png", DIGIT_SIZE)
+            for i in range(10)
+        ]
+        self.instructions: pygame.Surface = load_image(
+            "./assets/menu/controls.png", FULL_SIZE)
         self.instructions_pos: tuple[int, int] = (
             (self.screen.get_width() - self.instructions.get_width()) // 2,
             (self.screen.get_height() - self.instructions.get_height()) // 2)
-        self.title: pygame.Surface = pygame.image.load(
-            "./assets/menu/title.png")
+        self.title: pygame.Surface = load_image(
+            "./assets/menu/title.png", TITLE_SIZE)
         self.pause_buttons: list[str] = [
             "Resume",
             "Main Menu",
         ]
-        self.pause_title: pygame.Surface = pygame.image.load(
-            "./assets/pause/title.png")
-        self.pause_frame: pygame.Surface = pygame.image.load(
-            "./assets/pause/frame.png")
+        self.pause_title: pygame.Surface = load_image(
+            "./assets/pause/title.png", PAUSE_TITLE_SIZE)
+        self.pause_frame: pygame.Surface = load_image(
+            "./assets/pause/frame.png", PAUSE_FRAME_SIZE)
         self.pause_frame_pos: tuple[int, int] = (
             (self.screen.get_width() - self.pause_frame.get_width()) // 2,
             (self.screen.get_height() - self.pause_frame.get_height()) // 2)
         self.pause_images: list[pygame.Surface] = [
-            pygame.image.load("./assets/pause/btn_resume.png"),
-            pygame.image.load("./assets/pause/btn_main_menu.png"),
+            load_image("./assets/pause/btn_resume.png", BUTTON_SIZE),
+            load_image("./assets/pause/btn_main_menu.png", BUTTON_SIZE),
         ]
         self.pause_images_hover: list[pygame.Surface] = [
-            pygame.image.load("./assets/pause/btn_resume_hover.png"),
-            pygame.image.load("./assets/pause/btn_main_menu_hover.png"),
+            load_image("./assets/pause/btn_resume_hover.png", BUTTON_SIZE),
+            load_image("./assets/pause/btn_main_menu_hover.png", BUTTON_SIZE),
         ]
         self.hovered: int | None = None
         self.positions: list[tuple[int, int]] = []
@@ -183,12 +198,45 @@ class Menu:
             else:
                 self.screen.blit(self.pause_images[i], self.pause_positions[i])
 
-    def draw_lose(self) -> None:
+    def draw_score(self, score: int) -> None:
+        """Write the score centred in the FINAL SCORE box of an end screen.
+
+        Args:
+            score: Final score of the game.
+        """
+        images = [self.digits[int(char)] for char in str(score)]
+        width = sum(image.get_width() for image in images)
+        box_x, box_y, box_w, box_h = SCORE_BOX
+        x = self.instructions_pos[0] + box_x + (box_w - width) // 2
+        y = (self.instructions_pos[1] + box_y
+             + (box_h - images[0].get_height()) // 2)
+        for image in images:
+            self.screen.blit(image, (x, y))
+            x += image.get_width()
+
+    def draw_name(self, name: str) -> None:
+        """Write the name centred in the ENTER YOUR NAME box of an end screen.
+
+        Args:
+            name: Name typed by the player so far.
+        """
+        text = self.font.render(name, True, TEXT_COLOR)
+        box_x, box_y, box_w, box_h = NAME_BOX
+        x = self.instructions_pos[0] + box_x + (box_w - text.get_width()) // 2
+        y = (self.instructions_pos[1] + box_y
+             + (box_h - text.get_height()) // 2)
+        self.screen.blit(text, (x, y))
+
+    def draw_lose(self, score: int, name: str) -> None:
         index = int(self.timer / FRAME_TIME) % len(self.lose_images)
         self.screen.fill(BACKGROUND)
         self.screen.blit(self.lose_images[index], self.instructions_pos)
+        self.draw_score(score)
+        self.draw_name(name)
 
-    def draw_win(self) -> None:
+    def draw_win(self, score: int, name: str) -> None:
         index = int(self.timer / FRAME_TIME) % len(self.win_images)
         self.screen.fill(BACKGROUND)
         self.screen.blit(self.win_images[index], self.instructions_pos)
+        self.draw_score(score)
+        self.draw_name(name)

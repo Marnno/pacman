@@ -38,13 +38,14 @@ class Player(Mover):
         """
         super().__init__(maze, spawn_cell(maze))
         self._speed = speed
+        self.boost: float = 1.0
         self.wanted: int | None = None
         self.facing = EAST
         self.anim_timer = 0.0
 
     def speed(self) -> float:
-        """Speed in cells per second"""
-        return self._speed
+        """Speed in cells per second, multiplied by the speed cheat"""
+        return self._speed * self.boost
 
     def respawn(self):
         self.place(spawn_cell(self.maze))
