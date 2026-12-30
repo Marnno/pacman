@@ -18,6 +18,12 @@ PAUSE_FRAME_SIZE = (760, 600)
 SCORE_BOX = (440, 330, 400, 76)
 # "ENTER YOUR NAME" box of the end screens (x, y, w, h), inside the image
 NAME_BOX = (340, 490, 600, 76)
+# highscores screen, positions inside the image
+RANK_RIGHT = 380           # the ranks end here
+NAME_LEFT = 430            # the names start here
+SCORE_RIGHT = 940          # the scores end here
+SCORES_TOP = 128
+SCORES_STEP = 49           # height of one line
 
 
 class Menu:
@@ -65,6 +71,8 @@ class Menu:
         ]
         self.instructions: pygame.Surface = load_image(
             "./assets/menu/controls.png", FULL_SIZE)
+        self.highscores: pygame.Surface = load_image(
+            "./assets/menu/highscores.png", FULL_SIZE)
         self.instructions_pos: tuple[int, int] = (
             (self.screen.get_width() - self.instructions.get_width()) // 2,
             (self.screen.get_height() - self.instructions.get_height()) // 2)
@@ -158,20 +166,22 @@ class Menu:
             The label of the clicked button, or None.
         """
         if event.type == pygame.MOUSEMOTION:
-            self.hovered = self.button_at(*event.pos, images, positions)
+            mx, my = event.pos
+            self.hovered = self.button_at(mx, my, images, positions)
             return None
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            i = self.button_at(*event.pos, images, positions)
+            mx, my = event.pos
+            i = self.button_at(mx, my, images, positions)
             if i is not None:
                 return names[i]
         return None
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            i = self.button_at(*event.pos)
-            if i is not None:
-                return self.buttons[i]
-        return None
 
-    def update(self, dt):
+    def update(self, dt: float) -> None:
+        """Advance the animation of the end screens.
+
+        Args:
+            dt: Time elapsed since the last frame, in seconds.
+        """
         self.timer += dt
 
     def draw(self) -> None:
@@ -187,6 +197,32 @@ class Menu:
     def draw_instructions(self) -> None:
         self.screen.fill(BACKGROUND)
         self.screen.blit(self.instructions, self.instructions_pos)
+
+    def draw_highscores(self, scores: list[tuple[str, int]]) -> None:
+        """Draw the table of the best scores.
+
+        Args:
+            scores: (name, score) of each line, the best one first.
+        """
+        left, top = self.instructions_pos
+        self.screen.fill(BACKGROUND)
+        self.screen.blit(self.highscores, self.instructions_pos)
+        if not scores:
+            text = self.font.render("NO SCORE YET", True, TEXT_COLOR)
+            self.screen.blit(text, (
+                left + (self.highscores.get_width() - text.get_width()) // 2,
+                top + (self.highscores.get_height()
+                       - text.get_height()) // 2))
+        for i, (name, score) in enumerate(scores):
+            y = top + SCORES_TOP + i * SCORES_STEP
+            rank_text = self.font.render(f"{i + 1}.", True, TEXT_COLOR)
+            name_text = self.font.render(name, True, TEXT_COLOR)
+            score_text = self.font.render(str(score), True, TEXT_COLOR)
+            self.screen.blit(
+                rank_text, (left + RANK_RIGHT - rank_text.get_width(), y))
+            self.screen.blit(name_text, (left + NAME_LEFT, y))
+            self.screen.blit(
+                score_text, (left + SCORE_RIGHT - score_text.get_width(), y))
 
     def draw_pause(self) -> None:
         self.screen.blit(self.pause_frame, self.pause_frame_pos)
