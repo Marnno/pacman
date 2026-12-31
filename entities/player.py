@@ -47,7 +47,8 @@ class Player(Mover):
         """Speed in cells per second, multiplied by the speed cheat"""
         return self._speed * self.boost
 
-    def respawn(self):
+    def respawn(self) -> None:
+        """Put Pacman back in the middle of the maze, without direction."""
         self.place(spawn_cell(self.maze))
         self.wanted = None
 
