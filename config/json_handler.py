@@ -72,7 +72,7 @@ def _reject_constant(name: str) -> float:
     raise ValueError(f"'{name}' is not a valid JSON value")
 
 
-def read_config_file(path: str) -> dict[str, object]:
+def read_config_file(path: str | Path) -> dict[str, object]:
     """Load a configuration file into a dict.
 
     Args:

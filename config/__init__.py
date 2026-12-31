@@ -13,7 +13,7 @@ __all__ = ["ConfigError", "GameConfig", "LevelConfig", "load_config"]
 CONFIG_PATH = Path(__file__).parent / "config.json"
 
 
-def load_config(path=CONFIG_PATH) -> GameConfig:
+def load_config(path: str | Path = CONFIG_PATH) -> GameConfig:
     """Read, clean and validate a configuration file.
 
     Args:

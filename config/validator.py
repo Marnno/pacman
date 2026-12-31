@@ -109,7 +109,7 @@ def read_filename(
     """
     if key not in data:
         logger.warning(
-            "%s: missing '%s', using default '%s', where, key, default"
+            "%s: missing '%s', using default '%s'", where, key, default
         )
         return default
     value = data[key]
