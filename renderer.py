@@ -14,7 +14,7 @@ from maze import Maze, NORTH, EAST, SOUTH, WEST
 from entities.player import Player
 from entities.ghost_team import GhostTeam
 from pacgum import PacgumField, SuperPacgum
-from entities.ghost_team import GhostMode
+from entities import GhostMode
 
 Color = tuple[int, int, int]
 
