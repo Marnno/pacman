@@ -28,12 +28,12 @@ clean:
 fclean: clean
 	rm -rf .venv $(LIBS)
 
-lint:
+lint: $(WHEEL)
 	uv run flake8 . --exclude $(EXCLUDE)
 	uv run mypy . --exclude '\.venv|$(LIBS)|prototype' --warn-return-any \
 		--warn-unused-ignores --ignore-missing-imports \
 		--disallow-untyped-defs --check-untyped-defs
 
-lint-strict:
+lint-strict: $(WHEEL)
 	uv run flake8 . --exclude $(EXCLUDE)
 	uv run mypy . --exclude '\.venv|$(LIBS)|prototype' --strict
