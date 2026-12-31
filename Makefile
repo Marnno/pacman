@@ -2,7 +2,7 @@ MAZE_ZIP    = mazegenerator-00001.zip
 LIBS        = libs
 WHEEL       = $(LIBS)/mazegenerator-2.1.0-py3-none-any.whl
 MAIN        = pac-man.py
-CONFIG      = config.json
+CONFIG      = config/config.json
 EXCLUDE     = .venv,$(LIBS),prototype
 
 .PHONY: install run debug clean fclean lint lint-strict
