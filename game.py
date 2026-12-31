@@ -11,10 +11,10 @@ from menu import Menu
 from entities.player import Player
 from maze import EAST, NORTH, SOUTH, WEST
 from entities.ghost_team import GhostTeam
-from config import load_config
+from config import GameConfig
 from entities.ghost_team import EventKind
 from pacgum import PacgumField
-from highscore import MAX_NAME_LENGTH, Highscores, NAME_CHARS, is_valid_name
+from highscore.highscores import MAX_NAME_LENGTH, NAME_CHARS, Highscores
 FPS = 60
 SCREEN_RATIO = 0.95
 MAX_CELL = 100
@@ -35,13 +35,11 @@ class GameState(Enum):
 class Game:
     """Own the window and run the game loop."""
 
-    def __init__(self) -> None:
+    def __init__(self, config: GameConfig) -> None:
         """Generate the first level and open the window.
 
         Args:
-            width: Maze width in cells.
-            height: Maze height in cells.
-            seed: Seed of the first level.
+            config: Validated configuration of the game.
 
         Raises:
             MazeError: If the maze cannot be generated.
@@ -56,7 +54,7 @@ class Game:
         self.running: bool = False
         self.state = GameState.MAIN_MENU
         self.menu = Menu(self.screen)
-        self.config = load_config("config/config.json")
+        self.config: GameConfig = config
         self.scoreboard = Highscores(self.config.highscore_filename)
         self.cheats_on: bool = False
         self.new_game()
@@ -146,26 +144,26 @@ class Game:
                 self.state = GameState.PLAYING
 
             elif (self.state == GameState.MAIN_MENU):
-                event = self.menu.event(event, self.menu.images,
-                                        self.menu.positions,
-                                        self.menu.buttons)
-                if event == "Start Game":
+                clicked = self.menu.event(event, self.menu.images,
+                                          self.menu.positions,
+                                          self.menu.buttons)
+                if clicked == "Start Game":
                     self.state = GameState.PLAYING
-                elif event == "Instructions":
+                elif clicked == "Instructions":
                     self.state = GameState.INSTRUCTIONS
-                elif event == "Highscores":
+                elif clicked == "Highscores":
                     self.state = GameState.HIGH_SCORES
-                elif event == "Exit":
+                elif clicked == "Exit":
                     self.running = False
             elif (self.state == GameState.PLAYING
                   and event.type == pygame.KEYDOWN):
-                if event.key == pygame.K_w:
+                if event.key in (pygame.K_w, pygame.K_UP):
                     self.player.player_input(NORTH)
-                if event.key == pygame.K_d:
+                if event.key in (pygame.K_d, pygame.K_RIGHT):
                     self.player.player_input(EAST)
-                if event.key == pygame.K_s:
+                if event.key in (pygame.K_s, pygame.K_DOWN):
                     self.player.player_input(SOUTH)
-                if event.key == pygame.K_a:
+                if event.key in (pygame.K_a, pygame.K_LEFT):
                     self.player.player_input(WEST)
                 if event.key == pygame.K_ESCAPE:
                     self.state = GameState.PAUSE
@@ -202,7 +200,7 @@ class Game:
                     elif event.key == pygame.K_BACKSPACE:
                         self.player_name = self.player_name[:-1]
                     elif (event.unicode in NAME_CHARS
-                        and len(self.player_name) < MAX_NAME_LENGTH):
+                          and len(self.player_name) < MAX_NAME_LENGTH):
                         self.player_name += event.unicode.upper()
 
     def submit_name(self) -> None:
@@ -301,8 +299,8 @@ class Game:
         """Draw the current frame and show it."""
         if self.state == GameState.PLAYING:
             self.renderer.draw(self.maze_surface, self.pacgums, self.ghosts,
-                               self.lives, self.time_left, self.score,
-                               self.cheats_on, self.player)
+                               self.lives, self.level + 1, self.time_left,
+                               self.score, self.cheats_on, self.player)
         if self.state == GameState.MAIN_MENU:
             self.menu.draw()
         if self.state == GameState.INSTRUCTIONS:
@@ -318,6 +316,7 @@ class Game:
         pygame.display.flip()
 
     def handle_ghosts(self) -> None:
+        """Apply the contacts with the ghosts: life lost or ghost eaten."""
         for event in self.ghosts.collisions(self.player.player_pos()):
             if event.kind == EventKind.PACMAN_CAUGHT:
                 if self.invincible:
