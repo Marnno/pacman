@@ -23,11 +23,12 @@ BLOCKED: Color = (255, 255, 0)
 WALL_INNER: Color = (0, 0, 0)
 WALL_RATIO = 8
 GHOST_NAMES = ("blinky", "pinky", "inky", "clyde")
-GHOST_DIRECTIONS: dict[str, int] = {
+GHOST_DIRECTIONS: dict[int, str] = {
     NORTH: "up", EAST: "right", SOUTH: "down", WEST: "left"}
 GHOST_FRAMES = 2
 HUD_HEIGHT = 64
 HUD_GAP = 12
+HUD_SPACING = 40           # smallest space between two HUD elements
 # real sizes of the HUD images, used if a file cannot be loaded
 DIGIT_SIZE = (33, 45)
 LABEL_SIZE = (195, 45)
@@ -96,6 +97,8 @@ class Renderer:
         ]
         self.lives_label: pygame.Surface = load_image(
             "./assets/hud/lives.png", LABEL_SIZE)
+        self.level_label: pygame.Surface = load_image(
+            "./assets/hud/level.png", LABEL_SIZE)
         self.timer_label: pygame.Surface = load_image(
             "./assets/hud/timer.png", LABEL_SIZE)
         self.score_label: pygame.Surface = load_image(
@@ -181,7 +184,13 @@ class Renderer:
                 surface.set_at((px, py), color)
 
     @staticmethod
-    def rainbow(x, y):
+    def rainbow(x: int, y: int) -> Color:
+        """Pastel colour of the pixel (x, y), changing along the diagonal.
+
+        Args:
+            x: Column of the pixel.
+            y: Row of the pixel.
+        """
         rainbow_period = 3200
         color = x + y
         hsv = (color / rainbow_period) % 1
@@ -350,6 +359,29 @@ class Renderer:
             self.screen.blit(digit, (x, y))
             x += digit.get_width()
 
+    def draw_hud_row(self, items: list[tuple[pygame.Surface, int]],
+                     maze_width: int, y: int) -> None:
+        """Draw the HUD elements on one line, with equal spaces between.
+
+        The line is as wide as the maze, or wider when the maze is too
+        narrow to hold every element. It is centred in the window.
+
+        Args:
+            items: (label, value) of each element, from left to right.
+            maze_width: Width of the maze in pixels.
+            y: Top of the line, in pixels.
+        """
+        widths = [self.hud_width(label, value) for label, value in items]
+        gaps = len(items) - 1
+        screen_width = self.screen.get_width()
+        row_width = min(screen_width,
+                        max(maze_width, sum(widths) + gaps * HUD_SPACING))
+        space = (row_width - sum(widths)) // gaps
+        x = (screen_width - row_width) // 2
+        for (label, value), width in zip(items, widths):
+            self.draw_hud(label, value, x, y)
+            x += width + space
+
     def draw_cheats(self, maze_x: int, maze_y: int) -> None:
         """Draw the cheat keys panel on the left of the maze.
 
@@ -361,8 +393,8 @@ class Renderer:
         self.screen.blit(self.cheat_panel, (panel_x, maze_y))
 
     def draw(self, maze_surface: pygame.Surface, pacgums: PacgumField,
-             ghosts: GhostTeam, lives: int, time_left: float, score: int,
-             cheats: bool, *players: Player) -> None:
+             ghosts: GhostTeam, lives: int, level: int, time_left: float,
+             score: int, cheats: bool, *players: Player) -> None:
         """Draw one frame.
 
         Args:
@@ -370,6 +402,7 @@ class Renderer:
             pacgums: Pacgums of the level.
             ghosts: The ghost team to draw.
             lives: Lives left, shown in the HUD.
+            level: Current level, starting at 1, shown in the HUD.
             time_left: Seconds left in the level, shown in the HUD.
             score: Current score, shown in the HUD.
             cheats: Whether cheat mode is on (shows the cheat keys panel).
@@ -404,16 +437,13 @@ class Renderer:
                 image = self.ghost[ghost.name.lower()][direction][index]
                 self.screen.blit(image, (x + ghost_x * self.cell + offset,
                                          y + ghost_y * self.cell + offset))
-        hud_x = x
         hud_y = y - HUD_HEIGHT + (HUD_HEIGHT
                                   - self.lives_label.get_height()) // 2
-        self.draw_hud(self.lives_label, lives, hud_x, hud_y)
-        seconds = max(0, math.ceil(time_left))
-        timer_x = (x + maze_surface.get_width()
-                   - self.hud_width(self.timer_label, seconds))
-        self.draw_hud(self.timer_label, seconds, timer_x, hud_y)
-        score_x = x + (maze_surface.get_width()
-                       - self.hud_width(self.score_label, score)) // 2
-        self.draw_hud(self.score_label, score, score_x, hud_y)
+        self.draw_hud_row([
+            (self.lives_label, lives),
+            (self.level_label, level),
+            (self.score_label, score),
+            (self.timer_label, max(0, math.ceil(time_left))),
+        ], maze_surface.get_width(), hud_y)
         if cheats:
             self.draw_cheats(x, y)
